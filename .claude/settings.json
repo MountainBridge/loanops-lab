@@ -10,11 +10,19 @@
       "Bash(npx playwright test*)",
       "Bash(git status)",
       "Bash(git diff*)",
-      "Bash(git log*)"
+      "Bash(git log*)",
+      "mcp__loanops__get_decision",
+      "mcp__loanops__run_recon",
+      "Bash(make coverage)",
+      "Bash(make mcp-test)",
+      "Bash(make agent-test)",
+      "Bash(python3 tools/coverage_by_story.py*)"
     ],
     "ask": [
       "Bash(git commit*)",
-      "Bash(docker *)"
+      "Bash(docker *)",
+      "mcp__loanops__submit_application",
+      "mcp__loanops__post_payment"
     ],
     "deny": [
       "Bash(git push*)",
@@ -23,5 +31,8 @@
       "Read(./.env.*)",
       "Read(**/secrets/**)"
     ]
-  }
+  },
+  "enabledMcpjsonServers": [
+    "loanops"
+  ]
 }

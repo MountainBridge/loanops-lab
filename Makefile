@@ -23,6 +23,7 @@ install:
 	$(PY) -m pip install -r $(ORIG)/requirements-dev.txt
 	cd loan-ui && npm ci
 	cd tests/e2e && npm ci
+	cd mcp/loanops-mcp && npm ci && npm run build
 
 test: unit api e2e
 

@@ -79,7 +79,7 @@ M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
 |---|---|---|---|---|
 | M1 | Repo skeleton: loan-ui, origination-svc, payments-svc, docker-compose, synthetic data, CLAUDE.md per service, `.claude/settings.json` | Claude Code configuration (20%) | 3.1.1 dependencies, 3.1.2 Dockerfiles | ✅ |
 | M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | 3.2.1–3.2.3 tests | ✅ story markers in every suite + `make coverage`; Karate runs in CI only (see below) |
-| M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ⬜ |
+| M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ✅ `mcp/loanops-mcp`, `.mcp.json`, `make mcp-test` |
 | M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture (27%) | 3.2.5 AI-generated tests | ⬜ |
 | M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ⬜ |
 | M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | 2.3.4–2.3.5 agent security | ⬜ |

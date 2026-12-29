@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "loanops": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/loanops-mcp/dist/src/index.js"],
+      "env": {
+        "ORIGINATION_URL": "http://localhost:8000",
+        "PAYMENTS_URL": "http://localhost:8081"
+      }
+    }
+  }
+}
