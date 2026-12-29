@@ -7,6 +7,8 @@ Everything here is general banking with **synthetic data**. It is a learning and
 public milestone by milestone, and doubles as hands-on prep for the **Claude Certified Architect – Foundations**
 and **AWS Certified Developer – Associate (DVA-C03)** exams.
 
+**New here? Start with [docs/LEARN.md](docs/LEARN.md)** — the loan lifecycle, why each test layer exists, how to read a failure, and an exam-concept map with self-check questions.
+
 ## Architecture
 
 ```mermaid
@@ -112,9 +114,12 @@ Rule changes in `services/origination-svc/app/rules.py` are the agent's main inp
 - Money in payments-svc is `long` minor units; no floating point.
 - No real customer data, no real institution names, no proprietary code.
 
-## Known gaps (M1)
+## Known gaps
 
 - **payments-svc uses the JDK HttpServer, not Spring Boot.** The build sandbox could not reach Maven Central.
   The domain (`Ledger.java`) is framework-free, so moving the HTTP layer to Spring later is mechanical.
 - **Karate has not been run yet** for the same reason; it runs in CI (`make api`).
 - Storage is in memory; DynamoDB arrives in M9.
+- The regression orchestrator has only been run in `--dry-run` (fixtures). Live mode needs `ANTHROPIC_API_KEY`.
+- The orchestrator renders and runs pytest only; Karate/Gherkin rendering is M5. LOAN-203 has no Karate scenario
+  (covered by JUnit + the MCP smoke test).
