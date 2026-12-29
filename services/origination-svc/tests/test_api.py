@@ -1,5 +1,6 @@
 """In-process API tests (FastAPI TestClient). Karate covers the same contract over real HTTP."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -19,10 +20,14 @@ GOOD = {
 }
 
 
+@pytest.mark.story("LOAN-105")
+@pytest.mark.technical
 def test_health():
     assert client.get("/health").json() == {"status": "UP"}
 
 
+@pytest.mark.story("LOAN-105")
+@pytest.mark.technical
 def test_submit_then_get_round_trip():
     created = client.post("/applications", json=GOOD)
     assert created.status_code == 201
@@ -35,10 +40,14 @@ def test_submit_then_get_round_trip():
     assert fetched.json() == body
 
 
+@pytest.mark.story("LOAN-106")
+@pytest.mark.technical
 def test_unknown_id_is_404():
     assert client.get("/applications/APP-NOPE").status_code == 404
 
 
+@pytest.mark.story("LOAN-106")
+@pytest.mark.technical
 def test_invalid_payload_is_422():
     bad = {**GOOD, "applicant": {**GOOD["applicant"], "credit_score": 50}}
     assert client.post("/applications", json=bad).status_code == 422

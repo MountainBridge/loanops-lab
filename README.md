@@ -60,6 +60,9 @@ make unit             # pytest (decision rules + API) and JUnit (ledger)
 make api              # starts the services, runs Karate, stops them
 make e2e              # starts the services, runs Playwright, stops them
 make test             # all of the above
+make coverage         # which stories each suite covers; fails on gaps
+make unit-java OFFLINE=1   # JUnit via javac + local jars when Maven Central is unreachable
+make e2e OFFLINE=1         # same idea for starting payments-svc
 
 make up               # docker compose: UI on http://localhost:4173
 make down
@@ -75,7 +78,7 @@ M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
 | # | What ships | Anthropic domain | DVA-C03 | Status |
 |---|---|---|---|---|
 | M1 | Repo skeleton: loan-ui, origination-svc, payments-svc, docker-compose, synthetic data, CLAUDE.md per service, `.claude/settings.json` | Claude Code configuration (20%) | 3.1.1 dependencies, 3.1.2 Dockerfiles | ✅ |
-| M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | 3.2.1–3.2.3 tests | 🟡 written; Karate not yet run (see below) |
+| M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | 3.2.1–3.2.3 tests | ✅ story markers in every suite + `make coverage`; Karate runs in CI only (see below) |
 | M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ⬜ |
 | M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture (27%) | 3.2.5 AI-generated tests | ⬜ |
 | M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ⬜ |

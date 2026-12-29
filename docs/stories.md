@@ -1,6 +1,16 @@
 # Stories
 
-Every test carries one story tag plus `@business` or `@technical`.
+Every test carries one story tag plus `@business` or `@technical`. How each suite spells it:
+
+| Suite | Marker | Filter one story |
+|---|---|---|
+| pytest | `@pytest.mark.story("LOAN-101")` + `@pytest.mark.business` | `pytest --story LOAN-101` |
+| JUnit | `@Story(value = "LOAN-201", kind = "business")` | — |
+| Karate | `@LOAN-101 @business` above the Scenario | `mvn test -Dkarate.options="--tags @LOAN-101"` |
+| Playwright | `@LOAN-101 @business` in the test title | `npx playwright test --grep @LOAN-101` |
+
+`make coverage` (= `python3 tools/coverage_by_story.py --check`) fails if a story has no test, a test names an
+unknown story, or the "Covered by" column below is out of date. pytest also refuses to collect an untagged test.
 
 | ID | Type | Story | Covered by |
 |---|---|---|---|

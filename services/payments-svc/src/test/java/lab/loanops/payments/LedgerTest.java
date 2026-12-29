@@ -11,6 +11,7 @@ import org.junit.Test;
 public class LedgerTest {
 
     @Test
+    @Story(value = "LOAN-201", kind = "business")
     public void paymentPostsBalancedDoubleEntry() {
         Ledger l = new Ledger();
         var r = l.postPayment("APP-1", 25_000_00L, "UTR-001");
@@ -25,6 +26,7 @@ public class LedgerTest {
     }
 
     @Test
+    @Story(value = "LOAN-201", kind = "business")
     public void sameReferenceIsIdempotent() {
         Ledger l = new Ledger();
         var first = l.postPayment("APP-1", 100L, "UTR-001");
@@ -35,6 +37,7 @@ public class LedgerTest {
     }
 
     @Test
+    @Story(value = "LOAN-202", kind = "technical")
     public void sameReferenceDifferentAmountConflicts() {
         Ledger l = new Ledger();
         l.postPayment("APP-1", 100L, "UTR-001");
@@ -47,6 +50,7 @@ public class LedgerTest {
     }
 
     @Test
+    @Story(value = "LOAN-202", kind = "technical")
     public void rejectsNonPositiveAmount() {
         try {
             new Ledger().postPayment("APP-1", 0L, "UTR-001");
@@ -57,6 +61,7 @@ public class LedgerTest {
     }
 
     @Test
+    @Story(value = "LOAN-203", kind = "business")
     public void reconciliationMatchesCleanStatement() {
         Ledger l = new Ledger();
         l.postPayment("APP-1", 100L, "UTR-1");
@@ -67,6 +72,7 @@ public class LedgerTest {
     }
 
     @Test
+    @Story(value = "LOAN-203", kind = "business")
     public void reconciliationReportsEveryBreakType() {
         Ledger l = new Ledger();
         l.postPayment("APP-1", 100L, "UTR-1"); // amount differs on statement
