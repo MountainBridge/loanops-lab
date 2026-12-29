@@ -1,0 +1,13 @@
+{
+  "name": "loanops-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:business": "playwright test --grep @business",
+    "test:technical": "playwright test --grep @technical"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "typescript": "^5.6.0"
+  }
+}

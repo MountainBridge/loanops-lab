@@ -1,0 +1,24 @@
+# Local stack. `docker compose up --build`, then open http://localhost:4173
+services:
+  origination-svc:
+    build: ./services/origination-svc
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 10
+
+  payments-svc:
+    build: ./services/payments-svc
+    ports: ["8081:8081"]
+    environment:
+      PORT: "8081"
+
+  loan-ui:
+    build: ./loan-ui
+    ports: ["4173:4173"]
+    environment:
+      ORIGINATION_URL: http://origination-svc:8000
+    depends_on:
+      origination-svc:
+        condition: service_healthy

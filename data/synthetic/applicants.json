@@ -1,0 +1,14 @@
+[
+  { "persona": "clean-salaried", "expect": "APPROVED",
+    "applicant": { "name": "Asha Rao", "age": 32, "annual_income": 1800000, "monthly_debt": 10000, "credit_score": 780, "employment_status": "SALARIED" },
+    "loan": { "amount": 500000, "term_months": 36, "purpose": "PERSONAL" } },
+  { "persona": "stretched-self-employed", "expect": "REFERRED",
+    "applicant": { "name": "Vikram Shah", "age": 41, "annual_income": 1800000, "monthly_debt": 40000, "credit_score": 660, "employment_status": "SELF_EMPLOYED" },
+    "loan": { "amount": 500000, "term_months": 36, "purpose": "BUSINESS" } },
+  { "persona": "unemployed-thin-file", "expect": "DECLINED",
+    "applicant": { "name": "Meera Iyer", "age": 27, "annual_income": 1800000, "monthly_debt": 10000, "credit_score": 600, "employment_status": "UNEMPLOYED" },
+    "loan": { "amount": 500000, "term_months": 36, "purpose": "EDUCATION" } },
+  { "persona": "under-age", "expect": "DECLINED",
+    "applicant": { "name": "Rohan Das", "age": 17, "annual_income": 600000, "monthly_debt": 0, "credit_score": 720, "employment_status": "SALARIED" },
+    "loan": { "amount": 100000, "term_months": 12, "purpose": "AUTO" } }
+]

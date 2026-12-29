@@ -1,0 +1,11 @@
+{
+  "applicant": {
+    "name": "Asha Rao",
+    "age": 32,
+    "annual_income": 1800000,
+    "monthly_debt": 10000,
+    "credit_score": 780,
+    "employment_status": "SALARIED"
+  },
+  "loan": { "amount": 500000, "term_months": 36, "purpose": "PERSONAL" }
+}
