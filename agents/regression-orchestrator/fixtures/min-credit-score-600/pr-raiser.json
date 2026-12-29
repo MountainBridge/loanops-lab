@@ -1,0 +1,6 @@
+{
+  "branch": "regression/min-credit-score-600",
+  "title": "POL-02: raise minimum credit score to 600 + regression tests",
+  "body": "## What changed\n- `MIN_CREDIT_SCORE` 580 \u2192 600 (POL-02); stories LOAN-102, LOAN-103.\n\n## Generated scenarios\n- SCN-001 599 declined by POL-02\n- SCN-002 600 scored and REFERRED\n- SCN-003 old boundary 580 now declined\n- SCN-004 strong applicant still APPROVED\n\n## Results\n- generated: 4 passed, 0 failed\n- existing: 1 failed \u2014 `tests.test_rules::test_policy_boundaries_are_inclusive` still encodes 580 (TEST_BUG).\n\n## Recommendation: HOLD\nUpdate the existing boundary test to 600 in this PR, then re-run.",
+  "draft": false
+}

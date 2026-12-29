@@ -273,3 +273,4 @@ def test_rendered_feature_that_is_not_gherkin_fails_loudly(monkeypatch, tmp_path
     case = FIX / "min-credit-score-600"
     with pytest.raises(PipelineError, match="not valid Gherkin"):
         run_pipeline(REPO, (case / "change.patch").read_text(), FakeBackend(case), tmp_path, "t")
+

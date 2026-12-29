@@ -1,0 +1,185 @@
+{
+  "id": "P29-recon-pending-not-a-break",
+  "category": "recon",
+  "description": "missingInStatement breaks the day changes from yes to no (reported only) in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -136,7 +136,8 @@\n                 .toList();\n \n         boolean balanced = trialBalance();\n-        boolean clean = missingInLedger.isEmpty() && missingInStatement.isEmpty() && mismatches.isEmpty() && balanced;\n+        // Booked but not yet on the statement is timing, not a break (it is still reported).\n+        boolean clean = missingInLedger.isEmpty() && mismatches.isEmpty() && balanced;\n         return new ReconciliationReport(\n                 clean ? \"MATCHED\" : \"BREAKS_FOUND\", matched, missingInLedger, missingInStatement, mismatches, balanced);\n     }\n",
+  "expected": {
+    "stories": [
+      "LOAN-203"
+    ],
+    "probes": [
+      {
+        "name": "payment not yet on statement does not break",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "MATCHED",
+          "expect.missing_in_statement#": 1
+        }
+      },
+      {
+        "name": "unknown statement line still breaks",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "BREAKS_FOUND",
+          "expect.missing_in_ledger#": 1
+        }
+      },
+      {
+        "name": "amount mismatch still breaks",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "BREAKS_FOUND",
+          "expect.amount_mismatches#": 1
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "missingInStatement breaks the day",
+          "old": "yes",
+          "new": "no (reported only)"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-203"
+      ],
+      "notes": "missingInStatement breaks the day: yes -> no (reported only)."
+    },
+    "scenario-writer": {
+      "change_summary": "missingInStatement breaks the day: yes -> no (reported only).",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "payment not yet on statement does not break",
+          "why": "Pending is reported but the day is MATCHED.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "post",
+              "loan_id": "APP-2",
+              "amount_minor": 200,
+              "reference": "UTR-2",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 100
+                }
+              ],
+              "expect": {
+                "status": "MATCHED",
+                "missing_in_statement": [
+                  "UTR-2"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "unknown statement line still breaks",
+          "why": "missingInLedger is still a break.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 100
+                },
+                {
+                  "reference": "UTR-9",
+                  "amount_minor": 50
+                }
+              ],
+              "expect": {
+                "status": "BREAKS_FOUND",
+                "missing_in_ledger": [
+                  "UTR-9"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-003",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "amount mismatch still breaks",
+          "why": "Regression guard.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 150
+                }
+              ],
+              "expect": {
+                "status": "BREAKS_FOUND",
+                "amount_mismatches": [
+                  "UTR-1"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P29 (missingInStatement breaks the day); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p29-recon-pending-not-a-break",
+      "title": "missingInStatement breaks the day: yes -> no (reported only)",
+      "body": "Eval case P29: missingInStatement breaks the day yes -> no (reported only). See the evidence summary.",
+      "draft": true
+    }
+  }
+}

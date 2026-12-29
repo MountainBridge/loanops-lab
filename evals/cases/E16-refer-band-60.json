@@ -1,0 +1,160 @@
+{
+  "id": "E16-refer-band-60",
+  "category": "risk bands",
+  "description": "REFER_MAX_SCORE changes from 70 to 60 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -31,7 +31,7 @@\n ANNUAL_RATE = 0.10  # flat illustrative APR used to estimate the new EMI\n \n APPROVE_MAX_SCORE = 40\n-REFER_MAX_SCORE = 70\n+REFER_MAX_SCORE = 60\n \n APPROVED = \"APPROVED\"\n REFERRED = \"REFERRED\"\n",
+  "expected": {
+    "stories": [
+      "LOAN-103",
+      "LOAN-104"
+    ],
+    "probes": [
+      {
+        "name": "score 60 still referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.monthly_debt": 36366,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "score 65 now declined",
+        "target": "decision",
+        "where": {
+          "input.applicant.monthly_debt": 50000,
+          "input.applicant.credit_score": 660,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "score 75 still declined",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "stretched persona still referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 660,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "REFER_MAX_SCORE",
+          "old": "70",
+          "new": "60"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-103",
+        "LOAN-104"
+      ],
+      "notes": "REFER_MAX_SCORE: 70 -> 60."
+    },
+    "scenario-writer": {
+      "change_summary": "REFER_MAX_SCORE: 70 -> 60.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "score 60 still referred",
+          "why": "credit 600 = 45 + DTI 0.35 = 15 -> 60.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 600,
+              "monthly_debt": 36366
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-104",
+          "kind": "business",
+          "title": "score 65 now declined",
+          "why": "credit 660 = 30 + DTI 0.44 = 25 + self-employed 10 = 65.",
+          "persona": "stretched-self-employed",
+          "overrides": {
+            "applicant": {
+              "monthly_debt": 50000
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-104",
+          "kind": "business",
+          "title": "score 75 still declined",
+          "why": "Unemployed thin file, 75.",
+          "persona": "unemployed-thin-file",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED"
+          }
+        },
+        {
+          "id": "SCN-004",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "stretched persona still referred",
+          "why": "Blast radius: 55.",
+          "persona": "stretched-self-employed",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E16 (REFER_MAX_SCORE); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e16-refer-band-60",
+      "title": "REFER_MAX_SCORE: 70 -> 60",
+      "body": "Eval case E16: REFER_MAX_SCORE 70 -> 60. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

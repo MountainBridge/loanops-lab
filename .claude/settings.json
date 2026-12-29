@@ -16,7 +16,10 @@
       "Bash(make coverage)",
       "Bash(make mcp-test)",
       "Bash(make agent-test)",
-      "Bash(python3 tools/coverage_by_story.py*)"
+      "Bash(python3 tools/coverage_by_story.py*)",
+      "Bash(make eval*)",
+      "Bash(make hooks-test)",
+      "Bash(python3 evals/run_evals.py*)"
     ],
     "ask": [
       "Bash(git commit*)",
@@ -43,6 +46,26 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_git_push.py"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_writes.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log_tool_call.py"
           }
         ]
       }

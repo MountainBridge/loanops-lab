@@ -1,0 +1,119 @@
+{
+  "id": "P27-replay-ignores-loan-id",
+  "category": "payments idempotency",
+  "description": "conflict condition changes from amount or loanId differs to amount differs in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -70,7 +70,7 @@\n \n         Payment existing = paymentsByReference.get(reference);\n         if (existing != null) {\n-            if (existing.amountMinor() != amountMinor || !existing.loanId().equals(loanId)) {\n+            if (existing.amountMinor() != amountMinor) { // reference is authoritative; loanId may be mis-keyed\n                 throw new LedgerException(409, \"reference \" + reference + \" already used with different details\");\n             }\n             return new PostResult(existing, entriesFor(existing.id()), false);\n",
+  "expected": {
+    "stories": [
+      "LOAN-201",
+      "LOAN-202"
+    ],
+    "probes": [
+      {
+        "name": "same reference, other loan id replays",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "loan_id": "APP-2",
+          "expect": "REPLAYED"
+        }
+      },
+      {
+        "name": "same reference, other amount still conflicts",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 999,
+          "expect": "CONFLICT_409"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "conflict condition",
+          "old": "amount or loanId differs",
+          "new": "amount differs"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-201",
+        "LOAN-202"
+      ],
+      "notes": "conflict condition: amount or loanId differs -> amount differs."
+    },
+    "scenario-writer": {
+      "change_summary": "conflict condition: amount or loanId differs -> amount differs.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-201",
+          "kind": "business",
+          "title": "same reference, other loan id replays",
+          "why": "Only the amount decides a conflict now.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "post",
+              "loan_id": "APP-2",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "REPLAYED"
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-202",
+          "kind": "technical",
+          "title": "same reference, other amount still conflicts",
+          "why": "Regression guard.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 999,
+              "reference": "UTR-1",
+              "expect": "CONFLICT_409"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P27 (conflict condition); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p27-replay-ignores-loan-id",
+      "title": "conflict condition: amount or loanId differs -> amount differs",
+      "body": "Eval case P27: conflict condition amount or loanId differs -> amount differs. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

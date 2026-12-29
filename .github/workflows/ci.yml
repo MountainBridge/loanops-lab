@@ -21,6 +21,18 @@ jobs:
       - run: make unit
       - run: make coverage
       - run: pip install -r agents/regression-orchestrator/requirements.txt && make agent-test
+      - name: Hook tests (write guard, git-push guard, tool-call log)
+        run: make hooks-test
+      - name: Eval (30 cases, dry-run, no API key)
+        run: make eval
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            evals/report.md
+            evidence/evals/report.json
 
   api-and-e2e:
     needs: unit

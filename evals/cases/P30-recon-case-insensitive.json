@@ -1,0 +1,138 @@
+{
+  "id": "P30-recon-case-insensitive",
+  "category": "recon",
+  "description": "statement reference matching changes from exact to trimmed + upper-cased in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -120,7 +120,7 @@\n         List<Mismatch> mismatches = new ArrayList<>();\n \n         for (StatementLine line : statement) {\n-            Payment p = paymentsByReference.get(line.reference());\n+            Payment p = paymentsByReference.get(line.reference().trim().toUpperCase());\n             if (p == null) {\n                 missingInLedger.add(line.reference());\n             } else if (p.amountMinor() != line.amountMinor()) {\n@@ -130,7 +130,7 @@\n             }\n         }\n \n-        Set<String> onStatement = statement.stream().map(StatementLine::reference).collect(Collectors.toSet());\n+        Set<String> onStatement = statement.stream().map(l -> l.reference().trim().toUpperCase()).collect(Collectors.toSet());\n         List<String> missingInStatement = paymentsByReference.keySet().stream()\n                 .filter(ref -> !onStatement.contains(ref))\n                 .toList();\n",
+  "expected": {
+    "stories": [
+      "LOAN-203"
+    ],
+    "probes": [
+      {
+        "name": "lower-case statement line matches",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "MATCHED",
+          "expect.matched#": 1
+        }
+      },
+      {
+        "name": "unknown reference still missing in ledger",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "BREAKS_FOUND",
+          "expect.missing_in_ledger#": 1
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "statement reference matching",
+          "old": "exact",
+          "new": "trimmed + upper-cased"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-203"
+      ],
+      "notes": "statement reference matching: exact -> trimmed + upper-cased."
+    },
+    "scenario-writer": {
+      "change_summary": "statement reference matching: exact -> trimmed + upper-cased.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "lower-case statement line matches",
+          "why": "'utr-1' on the statement matches ledger UTR-1.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "utr-1",
+                  "amount_minor": 100
+                }
+              ],
+              "expect": {
+                "status": "MATCHED",
+                "matched": [
+                  "utr-1"
+                ],
+                "missing_in_statement": []
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "unknown reference still missing in ledger",
+          "why": "Normalising does not invent matches.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 100
+                },
+                {
+                  "reference": "utr-9",
+                  "amount_minor": 5
+                }
+              ],
+              "expect": {
+                "status": "BREAKS_FOUND",
+                "missing_in_ledger": [
+                  "utr-9"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P30 (statement reference matching); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p30-recon-case-insensitive",
+      "title": "statement reference matching: exact -> trimmed + upper-cased",
+      "body": "Eval case P30: statement reference matching exact -> trimmed + upper-cased. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

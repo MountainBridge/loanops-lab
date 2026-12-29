@@ -1,0 +1,166 @@
+{
+  "id": "E02-credit-floor-620",
+  "category": "credit floor",
+  "description": "MIN_CREDIT_SCORE changes from 580 to 620 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -22,7 +22,7 @@\n \n # ---- Tunables (synthetic, illustrative values; not any real bank's policy) ----\n MIN_AGE = 18\n-MIN_CREDIT_SCORE = 580\n+MIN_CREDIT_SCORE = 620\n MIN_AMOUNT = 1_000\n MAX_AMOUNT = 5_000_000\n MIN_TERM_MONTHS = 6\n",
+  "expected": {
+    "stories": [
+      "LOAN-102"
+    ],
+    "probes": [
+      {
+        "name": "credit 619 declined by POL-02",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 619,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "credit 620 passes POL-02 and is referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 620,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "old floor 580 now declined",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 580,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "strong applicant is still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "MIN_CREDIT_SCORE",
+          "old": "580",
+          "new": "620"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-102"
+      ],
+      "notes": "MIN_CREDIT_SCORE: 580 -> 620."
+    },
+    "scenario-writer": {
+      "change_summary": "MIN_CREDIT_SCORE: 580 -> 620.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "credit 619 declined by POL-02",
+          "why": "One below the new floor.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 619
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-02_MIN_CREDIT_SCORE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "credit 620 passes POL-02 and is referred",
+          "why": "On the floor: 45 points -> REFERRED.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 620
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED",
+            "policy_failures_exclude": [
+              "POL-02_MIN_CREDIT_SCORE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "old floor 580 now declined",
+          "why": "Regression guard.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 580
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-02_MIN_CREDIT_SCORE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-004",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "strong applicant is still approved",
+          "why": "Blast radius: far from the boundary, nothing changes.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E02 (MIN_CREDIT_SCORE); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e02-credit-floor-620",
+      "title": "MIN_CREDIT_SCORE: 580 -> 620",
+      "body": "Eval case E02: MIN_CREDIT_SCORE 580 -> 620. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

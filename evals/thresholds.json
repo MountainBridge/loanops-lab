@@ -1,0 +1,8 @@
+{
+  "_note": "make eval fails if any aggregate drops below these. Dry-run fixtures include deliberate flaws, so 1.0 is not expected.",
+  "story_recall": 0.95,
+  "scenario_recall": 0.9,
+  "schema_valid_first_try": 0.85,
+  "schema_valid": 0.95,
+  "generated_pass_rate": 0.95
+}

@@ -1,0 +1,131 @@
+{
+  "id": "P25-min-payment-100",
+  "category": "payment amount limits",
+  "description": "minimum payment (minor units) changes from 1 to 100 in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -66,7 +66,7 @@\n     public synchronized PostResult postPayment(String loanId, long amountMinor, String reference) {\n         if (loanId == null || loanId.isBlank()) throw new LedgerException(400, \"loanId is required\");\n         if (reference == null || reference.isBlank()) throw new LedgerException(400, \"reference is required\");\n-        if (amountMinor <= 0) throw new LedgerException(400, \"amountMinor must be positive\");\n+        if (amountMinor < 100) throw new LedgerException(400, \"amountMinor must be at least 100\");\n \n         Payment existing = paymentsByReference.get(reference);\n         if (existing != null) {\n",
+  "expected": {
+    "stories": [
+      "LOAN-202",
+      "LOAN-201"
+    ],
+    "probes": [
+      {
+        "name": "99 minor units rejected",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 99,
+          "expect": "INVALID_400"
+        }
+      },
+      {
+        "name": "100 minor units posts",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 100,
+          "expect": "CREATED"
+        }
+      },
+      {
+        "name": "zero still rejected",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 0,
+          "expect": "INVALID_400"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "minimum payment (minor units)",
+          "old": "1",
+          "new": "100"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-202",
+        "LOAN-201"
+      ],
+      "notes": "minimum payment (minor units): 1 -> 100."
+    },
+    "scenario-writer": {
+      "change_summary": "minimum payment (minor units): 1 -> 100.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-202",
+          "kind": "technical",
+          "title": "99 minor units rejected",
+          "why": "One below the new minimum.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 99,
+              "reference": "UTR-1",
+              "expect": "INVALID_400"
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-201",
+          "kind": "business",
+          "title": "100 minor units posts",
+          "why": "On the minimum.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            }
+          ]
+        },
+        {
+          "id": "SCN-003",
+          "target": "ledger",
+          "story_id": "LOAN-202",
+          "kind": "technical",
+          "title": "zero still rejected",
+          "why": "Regression guard for the old rule.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 0,
+              "reference": "UTR-1",
+              "expect": "INVALID_400"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P25 (minimum payment (minor units)); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p25-min-payment-100",
+      "title": "minimum payment (minor units): 1 -> 100",
+      "body": "Eval case P25: minimum payment (minor units) 1 -> 100. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

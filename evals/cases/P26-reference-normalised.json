@@ -1,0 +1,232 @@
+{
+  "id": "P26-reference-normalised",
+  "category": "payments idempotency",
+  "description": "idempotency key changes from reference as sent to reference trimmed + upper-cased in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -67,6 +67,7 @@\n         if (loanId == null || loanId.isBlank()) throw new LedgerException(400, \"loanId is required\");\n         if (reference == null || reference.isBlank()) throw new LedgerException(400, \"reference is required\");\n         if (amountMinor <= 0) throw new LedgerException(400, \"amountMinor must be positive\");\n+        reference = reference.trim().toUpperCase(); // bank feeds vary case and padding\n \n         Payment existing = paymentsByReference.get(reference);\n         if (existing != null) {\n",
+  "expected": {
+    "stories": [
+      "LOAN-201",
+      "LOAN-202"
+    ],
+    "probes": [
+      {
+        "name": "lower-case padded replay is idempotent",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "reference": "utr-1 ",
+          "expect": "REPLAYED"
+        }
+      },
+      {
+        "name": "normalised reference with a new amount conflicts",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "reference": "utr-1",
+          "expect": "CONFLICT_409"
+        }
+      },
+      {
+        "name": "distinct references still post separately",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "reference": "UTR-2",
+          "expect": "CREATED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": "first reply adds a 'confidence' field; schema rejects it, retry fixes it",
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "idempotency key",
+          "old": "reference as sent",
+          "new": "reference trimmed + upper-cased"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-201",
+        "LOAN-202"
+      ],
+      "notes": "idempotency key: reference as sent -> reference trimmed + upper-cased."
+    },
+    "scenario-writer": [
+      {
+        "change_summary": "idempotency key: reference as sent -> reference trimmed + upper-cased.",
+        "scenarios": [
+          {
+            "id": "SCN-001",
+            "target": "ledger",
+            "story_id": "LOAN-201",
+            "kind": "business",
+            "title": "lower-case padded replay is idempotent",
+            "why": "'utr-1 ' normalises to UTR-1 -> replay, no double booking.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "utr-1 ",
+                "expect": "REPLAYED"
+              }
+            ],
+            "confidence": "high"
+          },
+          {
+            "id": "SCN-002",
+            "target": "ledger",
+            "story_id": "LOAN-202",
+            "kind": "technical",
+            "title": "normalised reference with a new amount conflicts",
+            "why": "Same key, different amount -> 409.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 999,
+                "reference": "utr-1",
+                "expect": "CONFLICT_409"
+              }
+            ]
+          },
+          {
+            "id": "SCN-003",
+            "target": "ledger",
+            "story_id": "LOAN-201",
+            "kind": "business",
+            "title": "distinct references still post separately",
+            "why": "Blast radius.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-2",
+                "expect": "CREATED"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "change_summary": "idempotency key: reference as sent -> reference trimmed + upper-cased.",
+        "scenarios": [
+          {
+            "id": "SCN-001",
+            "target": "ledger",
+            "story_id": "LOAN-201",
+            "kind": "business",
+            "title": "lower-case padded replay is idempotent",
+            "why": "'utr-1 ' normalises to UTR-1 -> replay, no double booking.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "utr-1 ",
+                "expect": "REPLAYED"
+              }
+            ]
+          },
+          {
+            "id": "SCN-002",
+            "target": "ledger",
+            "story_id": "LOAN-202",
+            "kind": "technical",
+            "title": "normalised reference with a new amount conflicts",
+            "why": "Same key, different amount -> 409.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 999,
+                "reference": "utr-1",
+                "expect": "CONFLICT_409"
+              }
+            ]
+          },
+          {
+            "id": "SCN-003",
+            "target": "ledger",
+            "story_id": "LOAN-201",
+            "kind": "business",
+            "title": "distinct references still post separately",
+            "why": "Blast radius.",
+            "steps": [
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-1",
+                "expect": "CREATED"
+              },
+              {
+                "op": "post",
+                "loan_id": "APP-1",
+                "amount_minor": 100,
+                "reference": "UTR-2",
+                "expect": "CREATED"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence-packer": {
+      "headline": "Fixture narrative for P26 (idempotency key); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p26-reference-normalised",
+      "title": "idempotency key: reference as sent -> reference trimmed + upper-cased",
+      "body": "Eval case P26: idempotency key reference as sent -> reference trimmed + upper-cased. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

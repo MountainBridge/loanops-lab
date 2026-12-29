@@ -1,0 +1,133 @@
+{
+  "id": "E22-unemployed-40",
+  "category": "risk points",
+  "description": "unemployed points changes from 30 to 40 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -125,7 +125,7 @@\n         score += 10\n         reasons.append(\"self-employed income\")\n     elif app.employment_status == \"UNEMPLOYED\":\n-        score += 30\n+        score += 40\n         reasons.append(\"no current employment\")\n \n     # Loan size relative to income.\n",
+  "expected": {
+    "stories": [
+      "LOAN-103",
+      "LOAN-104"
+    ],
+    "probes": [
+      {
+        "name": "strong but unemployed now referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "input.applicant.credit_score": 780,
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "thin file still declined at 85",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "credit 720 unemployed referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 720,
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "unemployed points",
+          "old": "30",
+          "new": "40"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-103",
+        "LOAN-104"
+      ],
+      "notes": "unemployed points: 30 -> 40."
+    },
+    "scenario-writer": {
+      "change_summary": "unemployed points: 30 -> 40.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "strong but unemployed now referred",
+          "why": "5 + 40 = 45.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "employment_status": "UNEMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-104",
+          "kind": "business",
+          "title": "thin file still declined at 85",
+          "why": "45 + 40 = 85.",
+          "persona": "unemployed-thin-file",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "credit 720 unemployed referred",
+          "why": "15 + 40 = 55.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 720,
+              "employment_status": "UNEMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E22 (unemployed points); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e22-unemployed-40",
+      "title": "unemployed points: 30 -> 40",
+      "body": "Eval case E22: unemployed points 30 -> 40. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

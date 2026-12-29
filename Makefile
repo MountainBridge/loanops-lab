@@ -5,7 +5,7 @@ ORIG := services/origination-svc
 PAY  := services/payments-svc
 RUN  := .run
 
-.PHONY: help install test unit unit-py unit-java api e2e up down stack-start stack-stop clean coverage mcp-test agent-test
+.PHONY: help install test unit unit-py unit-java api e2e up down stack-start stack-stop clean coverage mcp-test agent-test hooks-test eval eval-cases
 
 # OFFLINE=1 builds/runs payments-svc with javac + local jars (tools/payments_offline.sh) instead of Maven,
 # for sandboxes that cannot reach Maven Central. Karate still needs Maven.
@@ -18,6 +18,8 @@ help:
 	@echo "make coverage  story -> suite matrix (tools/coverage_by_story.py --check)"
 	@echo "make mcp-test  loanops-mcp smoke test (starts both services)"
 	@echo "make agent-test  regression orchestrator dry-run tests (no API key needed)"
+	@echo "make hooks-test  PreToolUse/PostToolUse hook tests"
+	@echo "make eval      30-case eval in dry-run -> evals/report.md (LIVE=1 to call Claude)"
 
 install:
 	$(PY) -m pip install -r $(ORIG)/requirements-dev.txt
@@ -47,6 +49,17 @@ mcp-test:
 
 agent-test:
 	cd agents/regression-orchestrator && $(PY) -m pytest -q
+
+hooks-test:
+	$(PY) -m pytest -q -p no:cacheprovider .claude/hooks
+
+# Dry-run by default (synthetic fixtures, no key). LIVE=1 scores Claude; CASES=E01,P28 limits the set.
+eval:
+	$(PY) -m pytest -q -p no:cacheprovider evals
+	$(PY) evals/run_evals.py $(if $(LIVE),--live) $(if $(CASES),--cases $(CASES))
+
+eval-cases:
+	$(PY) evals/make_cases.py
 
 # API and e2e suites need the services running; stack-start launches them locally
 # (no Docker needed) and stack-stop kills exactly the PIDs it started.
@@ -82,4 +95,4 @@ down:
 	docker compose down
 
 clean: stack-stop
-	rm -rf $(RUN) $(PAY)/target tests/api/target loan-ui/dist tests/e2e/test-results tests/e2e/playwright-report
+	rm -rf $(RUN) $(PAY)/target tests/api/target loan-ui/dist tests/e2e/test-results tests/e2e/playwright-report evidence

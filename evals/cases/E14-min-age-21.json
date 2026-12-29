@@ -1,0 +1,166 @@
+{
+  "id": "E14-min-age-21",
+  "category": "age",
+  "description": "MIN_AGE changes from 18 to 21 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -21,7 +21,7 @@\n from dataclasses import dataclass, field\n \n # ---- Tunables (synthetic, illustrative values; not any real bank's policy) ----\n-MIN_AGE = 18\n+MIN_AGE = 21\n MIN_CREDIT_SCORE = 580\n MIN_AMOUNT = 1_000\n MAX_AMOUNT = 5_000_000\n",
+  "expected": {
+    "stories": [
+      "LOAN-102"
+    ],
+    "probes": [
+      {
+        "name": "age 20 declined by POL-01",
+        "target": "decision",
+        "where": {
+          "input.applicant.age": 20,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "age 21 approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.age": 21,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "old min 18 now declined",
+        "target": "decision",
+        "where": {
+          "input.applicant.age": 18,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "strong applicant is still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "MIN_AGE",
+          "old": "18",
+          "new": "21"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-102"
+      ],
+      "notes": "MIN_AGE: 18 -> 21."
+    },
+    "scenario-writer": {
+      "change_summary": "MIN_AGE: 18 -> 21.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "age 20 declined by POL-01",
+          "why": "One below the new min.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "age": 20
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-01_MIN_AGE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "age 21 approved",
+          "why": "On the min.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "age": 21
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "old min 18 now declined",
+          "why": "Regression guard.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "age": 18
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-01_MIN_AGE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-004",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "strong applicant is still approved",
+          "why": "Blast radius: far from the boundary, nothing changes.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E14 (MIN_AGE); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e14-min-age-21",
+      "title": "MIN_AGE: 18 -> 21",
+      "body": "Eval case E14: MIN_AGE 18 -> 21. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

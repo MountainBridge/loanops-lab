@@ -1,0 +1,6 @@
+{
+  "branch": "regression/recon-tolerance-100",
+  "title": "Reconciliation: 100 minor-unit amount tolerance + regression tests",
+  "body": "## What changed\n- Reconciliation treats amount differences up to 100 minor units as matched (LOAN-203).\n\n## Results\n- generated: 5 passed, 0 failed\n- existing: 1 failed \u2014 `lab.loanops.payments.LedgerTest::reconciliationReportsEveryBreakType` uses a 50-unit difference.\n\n## Recommendation: HOLD\nConfirm the tolerance with operations and update the JUnit test to a difference above 100.",
+  "draft": true
+}

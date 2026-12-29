@@ -57,7 +57,7 @@ def test_dry_run_end_to_end(case, tmp_path):
 def test_handoffs_pass_context_explicitly(case, tmp_path):
     _, backend = run(case, tmp_path / "ev")
     order = [c.agent for c in backend.calls]
-    assert order == ["context-reader", "scenario-writer", "scenario-writer", "evidence-packer"]
+    assert order == ["context-reader", "scenario-writer", "scenario-writer", "evidence-packer", "pr-raiser"]
     assert "MIN_CREDIT_SCORE = 600" in backend.calls[0].handoff  # the diff itself
     assert '"MIN_CREDIT_SCORE"' in backend.calls[1].handoff  # context-reader's JSON, not "see above"
     # M5: personas, policy and schema moved into the stable (cacheable) prefix; the handoff is per-run only

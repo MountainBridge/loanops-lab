@@ -1,0 +1,138 @@
+{
+  "id": "E18-refer-band-80",
+  "category": "risk bands",
+  "description": "REFER_MAX_SCORE changes from 70 to 80 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -31,7 +31,7 @@\n ANNUAL_RATE = 0.10  # flat illustrative APR used to estimate the new EMI\n \n APPROVE_MAX_SCORE = 40\n-REFER_MAX_SCORE = 70\n+REFER_MAX_SCORE = 80\n \n APPROVED = \"APPROVED\"\n REFERRED = \"REFERRED\"\n",
+  "expected": {
+    "stories": [
+      "LOAN-103",
+      "LOAN-104"
+    ],
+    "probes": [
+      {
+        "name": "score 75 used to decline, now referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "score 80 referred on the new edge",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.monthly_debt": 45366,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "score 90 still declined",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.monthly_debt": 36366,
+          "input.applicant.employment_status": "UNEMPLOYED",
+          "expect.outcome": "DECLINED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "REFER_MAX_SCORE",
+          "old": "70",
+          "new": "80"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-103",
+        "LOAN-104"
+      ],
+      "notes": "REFER_MAX_SCORE: 70 -> 80."
+    },
+    "scenario-writer": {
+      "change_summary": "REFER_MAX_SCORE: 70 -> 80.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "score 75 used to decline, now referred",
+          "why": "Unemployed thin file, 75.",
+          "persona": "unemployed-thin-file",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "score 80 referred on the new edge",
+          "why": "credit 600 = 45 + DTI 0.41 = 25 + self-employed 10 = 80.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 600,
+              "monthly_debt": 45366,
+              "employment_status": "SELF_EMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-104",
+          "kind": "business",
+          "title": "score 90 still declined",
+          "why": "credit 600 = 45 + DTI 0.35 = 15 + unemployed 30 = 90.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 600,
+              "monthly_debt": 36366,
+              "employment_status": "UNEMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E18 (REFER_MAX_SCORE); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e18-refer-band-80",
+      "title": "REFER_MAX_SCORE: 70 -> 80",
+      "body": "Eval case E18: REFER_MAX_SCORE 70 -> 80. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

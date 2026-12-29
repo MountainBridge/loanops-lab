@@ -12,6 +12,7 @@ flowchart LR
   run -- junit.xml --> ep[evidence-packer<br/>no tools]
   ep --> g{guardrail:<br/>failures ⇒ no MERGE}
   g --> pack[(evidence/run-id/)]
+  pack --> pr[pr-raiser<br/>no tools] --> prf[(evidence/run-id/pr/<br/>never sent to GitHub)]
 ```
 
 ```bash
@@ -38,5 +39,5 @@ subset; full schema still validated in code) · `budget.py` (context-budget guar
 | strict-tool structured output, prompt caching, token log, context budget | ✅ M5 (live path unit-tested with a fake client) |
 | Karate/Gherkin + JUnit rendering | ✅ M5; Gherkin syntax checked on every run; generated Karate is not executed here (needs the stack + Maven) |
 | test-writer, test-runner | defined (tools, prompts); M4 path uses a code renderer + direct pytest run instead |
-| pr-raiser | stub until M6 (PreToolUse hook must exist first) |
+| pr-raiser | ✅ M6: writes `pr/branch.txt`, `pr/PR.md`, `pr/pr.json` to the evidence pack; no tools, never calls GitHub; forced to draft unless MERGE |
 | model-driven variant (`agentic_options`) | options built and unit-tested; not yet run live |

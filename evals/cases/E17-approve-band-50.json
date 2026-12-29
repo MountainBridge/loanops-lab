@@ -1,0 +1,135 @@
+{
+  "id": "E17-approve-band-50",
+  "category": "risk bands",
+  "description": "APPROVE_MAX_SCORE changes from 40 to 50 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -30,7 +30,7 @@\n MAX_DTI = 0.50  # total monthly debt incl. new EMI / gross monthly income\n ANNUAL_RATE = 0.10  # flat illustrative APR used to estimate the new EMI\n \n-APPROVE_MAX_SCORE = 40\n+APPROVE_MAX_SCORE = 50\n REFER_MAX_SCORE = 70\n \n APPROVED = \"APPROVED\"\n",
+  "expected": {
+    "stories": [
+      "LOAN-101",
+      "LOAN-103"
+    ],
+    "probes": [
+      {
+        "name": "score 45 now approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 600,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "score 50 approved on the new edge",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 720,
+          "input.applicant.monthly_debt": 45366,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "score 55 still referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 660,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": "fixture miscounts score 50 as REFERRED",
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "APPROVE_MAX_SCORE",
+          "old": "40",
+          "new": "50"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-101",
+        "LOAN-103"
+      ],
+      "notes": "APPROVE_MAX_SCORE: 40 -> 50."
+    },
+    "scenario-writer": {
+      "change_summary": "APPROVE_MAX_SCORE: 40 -> 50.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "score 45 now approved",
+          "why": "credit 600 = 45 <= 50.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 600
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "score 50 approved on the new edge",
+          "why": "credit 720 = 15 + DTI 0.41 = 25 + self-employed 10 = 50.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 720,
+              "monthly_debt": 45366,
+              "employment_status": "SELF_EMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "score 55 still referred",
+          "why": "Stretched persona, 55.",
+          "persona": "stretched-self-employed",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E17 (APPROVE_MAX_SCORE); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e17-approve-band-50",
+      "title": "APPROVE_MAX_SCORE: 40 -> 50",
+      "body": "Eval case E17: APPROVE_MAX_SCORE 40 -> 50. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "P24-max-payment-500k",
+  "category": "payment amount limits",
+  "description": "MAX_PAYMENT_MINOR changes from none to 50000000 in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -59,6 +59,9 @@\n         }\n     }\n \n+    /** Largest single payment accepted, in minor units (500,000.00). */\n+    public static final long MAX_PAYMENT_MINOR = 50_000_000L;\n+\n     private final Map<String, Payment> paymentsById = new LinkedHashMap<>();\n     private final Map<String, Payment> paymentsByReference = new LinkedHashMap<>();\n     private final List<Entry> entries = new ArrayList<>();\n@@ -67,6 +70,7 @@\n         if (loanId == null || loanId.isBlank()) throw new LedgerException(400, \"loanId is required\");\n         if (reference == null || reference.isBlank()) throw new LedgerException(400, \"reference is required\");\n         if (amountMinor <= 0) throw new LedgerException(400, \"amountMinor must be positive\");\n+        if (amountMinor > MAX_PAYMENT_MINOR) throw new LedgerException(400, \"amountMinor exceeds \" + MAX_PAYMENT_MINOR);\n \n         Payment existing = paymentsByReference.get(reference);\n         if (existing != null) {\n",
+  "expected": {
+    "stories": [
+      "LOAN-202",
+      "LOAN-201"
+    ],
+    "probes": [
+      {
+        "name": "payment one above the cap is rejected",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 50000001,
+          "expect": "INVALID_400"
+        }
+      },
+      {
+        "name": "payment exactly at the cap posts",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 50000000,
+          "expect": "CREATED"
+        }
+      },
+      {
+        "name": "small payments unaffected",
+        "target": "ledger",
+        "step": {
+          "op": "post",
+          "amount_minor": 100,
+          "expect": "CREATED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "MAX_PAYMENT_MINOR",
+          "old": "none",
+          "new": "50000000"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-202",
+        "LOAN-201"
+      ],
+      "notes": "MAX_PAYMENT_MINOR: none -> 50000000."
+    },
+    "scenario-writer": {
+      "change_summary": "MAX_PAYMENT_MINOR: none -> 50000000.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-202",
+          "kind": "technical",
+          "title": "payment one above the cap is rejected",
+          "why": "50,000,001 > cap -> 400, nothing posted.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 50000001,
+              "reference": "UTR-1",
+              "expect": "INVALID_400"
+            },
+            {
+              "op": "reconcile",
+              "statement": [],
+              "expect": {
+                "status": "MATCHED"
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-201",
+          "kind": "business",
+          "title": "payment exactly at the cap posts",
+          "why": "Cap is inclusive.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 50000000,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 50000000,
+              "reference": "UTR-1",
+              "expect": "REPLAYED"
+            }
+          ]
+        },
+        {
+          "id": "SCN-003",
+          "target": "ledger",
+          "story_id": "LOAN-201",
+          "kind": "business",
+          "title": "small payments unaffected",
+          "why": "Blast radius.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P24 (MAX_PAYMENT_MINOR); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p24-max-payment-500k",
+      "title": "MAX_PAYMENT_MINOR: none -> 50000000",
+      "body": "Eval case P24: MAX_PAYMENT_MINOR none -> 50000000. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

@@ -5,11 +5,14 @@ score → decision). *Servicing* handles the money afterwards (payment → ledge
 testing proves that a change to either half didn't break what already worked. This repo tests at four layers
 (unit, API, UI, agent-generated), each catching a different kind of mistake. The last section of this guide
 maps every Claude Architect exam term (tool, agent, subagent, MCP, skill, hook…) to a real file here.
-There are 10 self-check questions at the end.
+Section 6 explains the M5/M6 reliability pieces (structured output, caching, hooks, skills, evals).
+There are 15 self-check questions at the end.
 
 Contents: [1. Origination](#1-origination-should-we-lend) · [2. Servicing](#2-servicing-where-did-the-money-go) ·
 [3. Why each test layer exists](#3-why-each-test-layer-exists) · [4. Reading a failure](#4-how-to-read-a-test-failure) ·
-[5. Exam concept map](#5-exam-concept-map-one-real-example-each) · [6. Self-check](#6-self-check-10-questions)
+[5. Exam concept map](#5-exam-concept-map-one-real-example-each) ·
+[6. M5/M6: structured output, caching, hooks, skills, evals](#6-m5m6-structured-output-caching-hooks-skills-evals) ·
+[7. Self-check](#7-self-check-15-questions)
 
 ---
 
@@ -187,7 +190,40 @@ Decision rules worth memorising:
 - Subagents don't share memory: **put the facts in the handoff** (see `test_handoffs_pass_context_explicitly`).
 - Give each subagent the **fewest tools** it needs; don't give subagents the Agent tool unless you want depth > 1.
 
-## 6. Self-check (10 questions)
+## 6. M5/M6: structured output, caching, hooks, skills, evals
+
+```mermaid
+flowchart LR
+    D[PR diff] --> B[budget guard<br/>trim + log] --> CR[context-reader]
+    CR --> SW["scenario-writer<br/>cached prefix + strict tool"]
+    SW --> R[render: pytest · JUnit · Karate]
+    R --> T[run on patched scratch copy]
+    T --> EP[evidence-packer] --> G{code guardrail} --> PR[pr-raiser<br/>writes evidence/pr/ only]
+    H1[PreToolUse: guard_writes<br/>guard_git_push] -. blocks .-> SW
+    H2[PostToolUse: log_tool_call] -. audit .-> EV[(evidence/)]
+    E[make eval: 30 cases] --> D
+```
+
+| Idea | Plain meaning | Where |
+|---|---|---|
+| **Structured output (strict tool)** | Give the model one tool whose input schema *is* the answer, set `"strict": true` so the API constrains the input to the schema, and force it with `tool_choice: {"type": "tool", ...}` so the only possible reply is that call. Strict mode supports a subset of JSON Schema (no `minimum`/`maximum`/`oneOf`; `maxLength` not enforced), so we send a relaxed copy and **still validate the full schema in code**. | `orchestrator/backends.py` (`messages_request`), `orchestrator/strict.py`, `schemas/scenarios.schema.json` |
+| **Output contract + few-shot** | Say exactly what a valid answer looks like (rules, IDs, what not to add), and show 2 worked examples for a *different* rule so the model learns the format without being handed the answer. XML tags keep sections apart. | `orchestrator/prompts.py` (`INSTRUCTIONS`, `FEW_SHOT`) |
+| **Prompt caching** | Put everything stable (instructions, policy + ledger source, schema, stories, personas) first and mark the end with `cache_control: {"type": "ephemeral"}`. The first call *writes* the cache (1.25× input price); calls in the next 5 minutes with the byte-identical prefix *read* it (0.05× on Sonnet 5.6). Anything per-run goes after the breakpoint. Order is tools → system → messages. | `prompts.app_context()`, `tokens.json` in every evidence pack (dry-run numbers labelled `fixture`) |
+| **Context budget** | Context is a budget. The guard keeps rule files first, drops lockfiles/docs first, and logs every cut; only the model's *view* is trimmed, the full diff is still applied and tested. | `orchestrator/budget.py`, `budget.json` |
+| **Hook** | Code the harness runs on an event; it can deny a tool call whatever the model "wants". `guard_writes.py` (PreToolUse) lets agent sessions write only under test folders; `guard_git_push.py` blocks push to main and force pushes; `log_tool_call.py` (PostToolUse) appends a redacted line per tool call. | `.claude/hooks/`, registered in `.claude/settings.json`, tested by `make hooks-test` |
+| **Skill** | A folder with `SKILL.md`: a procedure Claude loads only when the description matches the task. It adds know-how, not permissions. | `.claude/skills/evidence-pack/SKILL.md` |
+| **Eval** | A fixed set of inputs with known right answers, a grader, and thresholds, run on every change, so "the agent got better/worse" is a number, not a feeling. | `evals/cases/*.json`, `evals/run_evals.py`, `evals/report.md`, `make eval` |
+
+Three things worth remembering:
+- **Two layers of validation.** The API guarantees the *shape* (strict tool). Code guarantees *meaning*: ranges,
+  story IDs that exist, personas that exist, a branch that isn't `main`. A wrong answer in the right shape is still
+  wrong, which is why the eval also runs the generated tests.
+- **The cache only hits on an identical prefix.** Put a timestamp or the run ID in the app-context block and the
+  hit ratio drops to zero. `test_app_context_is_stable_and_complete` guards this.
+- **Read eval scores with their source.** Dry-run scores grade synthetic fixtures (they prove the pipeline and grader);
+  only `make eval LIVE=1` scores Claude. The same honesty rule applies to `tokens.json` (`fixture` / `estimate` / `live`).
+
+## 7. Self-check (15 questions)
 
 <details><summary>1. An applicant aged 30, credit score 560, is asking for a small loan. What's the outcome and risk score?</summary>
 
@@ -237,4 +273,29 @@ Hook (PreToolUse, deny), like `guard_git_push.py`. Prompts and skills are guidan
 <details><summary>10. The evidence-packer says MERGE but one test failed. What happens and why is it done that way?</summary>
 
 Code in `pipeline.py` overrides it to HOLD and adds a guardrail note. Safety-critical rules are enforced in code, not trusted to model output.
+</details>
+
+<details><summary>11. The scenario schema says credit_score has minimum 300 and maximum 900, but strict tool use rejects <code>minimum</code>/<code>maximum</code>. How does this repo keep the rule?</summary>
+
+`strict.py` moves those keywords into the field's `description` for the copy sent to the API (so the model still reads them), and `pipeline.ask()` validates the output against the FULL schema. A score of 950 passes the API's grammar but is rejected in code and retried once.
+</details>
+
+<details><summary>12. You add the current run ID to <code>app_context()</code> "for traceability". What happens to cost, and why?</summary>
+
+The cache stops hitting: the prefix is different on every run, so every call pays a cache write (1.25×) instead of a read (0.05×). Per-run data belongs after the breakpoint, in the user message.
+</details>
+
+<details><summary>13. An agent session tries <code>Edit services/origination-svc/app/rules.py</code>. What stops it, and what does the model see?</summary>
+
+`guard_writes.py`, a PreToolUse hook active when `LOANOPS_AGENT=1`, returns `permissionDecision: deny` with a reason ("agents may only write under tests/ ..."). The edit never runs and the model gets the reason as the tool result.
+</details>
+
+<details><summary>14. Skill or hook: "always include tokens.json and quote failing tests exactly when reporting a regression run"?</summary>
+
+Skill (`evidence-pack`): it's a procedure for producing a good report. If it had to be guaranteed (e.g. "never report MERGE when a test failed"), it would go in code or a hook, as the pipeline's guardrail does.
+</details>
+
+<details><summary>15. <code>make eval</code> shows scenario recall 0.95 in dry-run. Can you say "Claude finds 95% of boundary scenarios"?</summary>
+
+No. Dry-run replies are synthetic fixtures (some deliberately flawed), so 0.95 says the pipeline and grader catch misses correctly. Only `make eval LIVE=1` measures Claude, and its report says "Mode: live".
 </details>

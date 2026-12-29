@@ -84,7 +84,7 @@ M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
 | M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ✅ `mcp/loanops-mcp`, `.mcp.json`, `make mcp-test` |
 | M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture (27%) | 3.2.5 AI-generated tests | 🟡 scaffold + dry-run path (`agents/regression-orchestrator`) |
 | M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ✅ strict tool + forced `tool_choice`, pytest/JUnit/Karate renderers, cached app-context prefix, token log, context-budget guard |
-| M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | 2.3.4–2.3.5 agent security | ⬜ |
+| M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | 2.3.4–2.3.5 agent security | ✅ write guard + git-push guard + redacted tool-call log, `evidence-pack` skill, pr-raiser (dry-run, no GitHub), `make eval` |
 | M7 | Terraform: VPC, IAM roles, ECR | — | 2.1.6–2.1.7, 3.1.2 | ⬜ |
 | M8 | ECS Fargate behind an ALB; rolling + blue/green | — | 3.3.2, 3.3.6–3.3.7 | ⬜ |
 | M9 | API Gateway → Lambda → DynamoDB; SQS/SNS + DLQ; EventBridge recon | — | 1.1–1.3, 4.3.3 | ⬜ |
@@ -92,7 +92,7 @@ M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
 | M11 | CodePipeline with a post-deploy regression-agent stage | Headless Claude Code in CI | 3.3.4–3.3.5, 3.3.9 | ⬜ |
 | M12 | JSON logs, `DecisionLatency` metric, X-Ray, alarms | Reliability | 4.1–4.3 | ⬜ |
 
-## AI regression agent (coming in M3–M5)
+## AI regression agent
 
 The point of the suite above is to be a **baseline the agents extend**:
 
@@ -100,12 +100,31 @@ The point of the suite above is to be a **baseline the agents extend**:
   `run_recon`; resources `schema://loan`, `policy://rules`; a `triage-failure` prompt. Errors come back as
   `isError` results, never swallowed.
 - **M4 — Regression orchestrator** (Claude Agent SDK): reads a PR diff, works out which stories it touches, and
-  delegates to subagents — `context-reader` (read-only), `scenario-writer`, `test-runner` (Bash: `make api`,
-  `make e2e`), `pr-raiser`, `evidence-packer` — with isolated context, restricted tools, and depth/budget caps.
-- **M5 — Structured output**: scenarios produced as strict JSON schema and rendered to Gherkin; the
-  app-context block is prompt-cached.
+  delegates to subagents — `context-reader` (read-only), `scenario-writer`, `evidence-packer`, `pr-raiser` —
+  with isolated context, restricted tools, and depth/budget caps. Step order is code (a workflow).
+- **M5 — Structured output + context**: the scenario-writer answers through a **strict tool** forced with
+  `tool_choice`; the stable app-context block (policy + ledger source, schema, stories, personas, few-shot) is a
+  **prompt-cached** prefix; scenarios render to pytest, JUnit and **Karate Gherkin**; every run logs tokens
+  (input / cache write / cache read / output) and trims the model's view of a large diff to a budget, with reasons.
+- **M6 — Guardrails + evals**: a PreToolUse hook lets agents write only under test folders, another blocks
+  `git push` to main and force pushes, a PostToolUse hook writes a redacted audit log to `evidence/tool-calls/`;
+  the `evidence-pack` skill; pr-raiser writes a PR proposal to the evidence pack and never calls GitHub.
 
-Rule changes in `services/origination-svc/app/rules.py` are the agent's main input; story IDs in
+### Eval (30 known rule changes)
+
+`make eval` runs the full pipeline on 30 cases (credit floor, DTI cap, amount and term limits, age, risk bands,
+risk points, payment limits, idempotency, reconciliation) and writes [`evals/report.md`](evals/report.md).
+Latest dry-run:
+
+| story recall | scenario recall | schema valid (1st try / final) | generated-test pass rate |
+|---|---|---|---|
+| 0.977 | 0.952 | 0.90 / 0.967 | 0.990 |
+
+**Dry-run scores grade synthetic fixtures, not Claude.** The diffs are real and really applied and tested, but the
+subagent replies come from `evals/make_cases.py`, some deliberately flawed so the grader has misses to catch.
+They prove the pipeline and grader work. `make eval LIVE=1` (API key) scores the model.
+
+Rule changes in `services/origination-svc/app/rules.py` and `Ledger.java` are the agent's main input; story IDs in
 [`docs/stories.md`](docs/stories.md) are how it reports coverage.
 
 ## Repo conventions
@@ -120,6 +139,10 @@ Rule changes in `services/origination-svc/app/rules.py` are the agent's main inp
   The domain (`Ledger.java`) is framework-free, so moving the HTTP layer to Spring later is mechanical.
 - **Karate has not been run yet** for the same reason; it runs in CI (`make api`).
 - Storage is in memory; DynamoDB arrives in M9.
-- The regression orchestrator has only been run in `--dry-run` (fixtures). Live mode needs `ANTHROPIC_API_KEY`.
-- The orchestrator renders and runs pytest only; Karate/Gherkin rendering is M5. LOAN-203 has no Karate scenario
-  (covered by JUnit + the MCP smoke test).
+- The regression orchestrator and the eval have only been run in dry-run (fixtures). Live mode (Agent SDK +
+  Messages API with strict tools and caching) is unit-tested with a fake client but needs `ANTHROPIC_API_KEY` to run.
+- Generated Karate features are syntax-checked (Gherkin parser) but not executed by the pipeline; generated
+  pytest and JUnit are. LOAN-203 has no hand-written Karate scenario (JUnit + MCP smoke cover it).
+- In the build sandbox, generated JUnit runs via the offline javac runner; the Maven runner (used in CI) is untested here.
+- The eval found that DTI-cap, max-amount, max-term and refer-band changes break **no** existing test: those boundaries are
+  only pinned by the agent's generated tests. Worth adding hand-written boundary tests.

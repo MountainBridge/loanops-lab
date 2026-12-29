@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--token-budget", type=int, default=300_000, help="hard cap for Messages API calls (live mode)")
     ap.add_argument("--context-budget", type=int, default=DEFAULT_DIFF_BUDGET,
                     help="max est. tokens of the diff the model sees; cuts are logged to budget.json")
+    ap.add_argument("--no-pr", action="store_true", help="skip the pr-raiser step (it never calls GitHub anyway)")
     args = ap.parse_args(argv)
 
     fixture = HERE / "fixtures" / args.case
@@ -54,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
             backend = ClaudeBackend(REPO, model=args.model, total_budget_usd=args.budget_usd,
                                     token_budget=args.token_budget)
             run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ")
-        r = run_pipeline(REPO, diff, backend, Path(args.out), run_id, diff_budget=args.context_budget)
+        r = run_pipeline(REPO, diff, backend, Path(args.out), run_id, diff_budget=args.context_budget,
+                         raise_pr=not args.no_pr)
     except (PipelineError, BackendError) as e:
         print(f"orchestrator: {e}", file=sys.stderr)
         return 2
@@ -63,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
           f"existing {r.existing_passed} passed / {r.existing_failed} failed")
     for f in r.failures:
         print(f"  FAILED {f}")
+    if r.pr:
+        print(f"PR proposal ({'draft' if r.pr['draft'] else 'ready'}, not sent): {r.pr['branch']}")
     print(f"evidence: {r.evidence_dir / 'summary.md'}")
     return 0 if r.recommendation == "MERGE" else 1
 

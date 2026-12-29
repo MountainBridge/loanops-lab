@@ -1,0 +1,138 @@
+{
+  "id": "E23-top-credit-band-760",
+  "category": "risk points",
+  "description": "top credit band changes from >= 750 to >= 760 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -99,7 +99,7 @@\n     reasons: list[str] = []\n \n     # Credit score bands: the dominant factor.\n-    if app.credit_score >= 750:\n+    if app.credit_score >= 760:\n         score += 5\n     elif app.credit_score >= 700:\n         score += 15\n",
+  "expected": {
+    "stories": [
+      "LOAN-101",
+      "LOAN-103"
+    ],
+    "probes": [
+      {
+        "name": "credit 755 drops a band and is referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 755,
+          "input.applicant.monthly_debt": 45366,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "credit 760 keeps the top band",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 760,
+          "input.applicant.monthly_debt": 45366,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "strong applicant is still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "top credit band",
+          "old": ">= 750",
+          "new": ">= 760"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-101",
+        "LOAN-103"
+      ],
+      "notes": "top credit band: >= 750 -> >= 760."
+    },
+    "scenario-writer": {
+      "change_summary": "top credit band: >= 750 -> >= 760.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-103",
+          "kind": "business",
+          "title": "credit 755 drops a band and is referred",
+          "why": "755 now = 15 + DTI 0.41 = 25 + self-employed 10 = 50.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 755,
+              "monthly_debt": 45366,
+              "employment_status": "SELF_EMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "REFERRED"
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "credit 760 keeps the top band",
+          "why": "5 + 25 + 10 = 40.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "credit_score": 760,
+              "monthly_debt": 45366,
+              "employment_status": "SELF_EMPLOYED"
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "strong applicant is still approved",
+          "why": "Blast radius: far from the boundary, nothing changes.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E23 (top credit band); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e23-top-credit-band-760",
+      "title": "top credit band: >= 750 -> >= 760",
+      "body": "Eval case E23: top credit band >= 750 -> >= 760. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "id": "E06-dti-cap-55",
+  "category": "DTI cap",
+  "description": "MAX_DTI changes from 0.50 to 0.55 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -27,7 +27,7 @@\n MAX_AMOUNT = 5_000_000\n MIN_TERM_MONTHS = 6\n MAX_TERM_MONTHS = 360\n-MAX_DTI = 0.50  # total monthly debt incl. new EMI / gross monthly income\n+MAX_DTI = 0.55  # total monthly debt incl. new EMI / gross monthly income\n ANNUAL_RATE = 0.10  # flat illustrative APR used to estimate the new EMI\n \n APPROVE_MAX_SCORE = 40\n",
+  "expected": {
+    "stories": [
+      "LOAN-102"
+    ],
+    "probes": [
+      {
+        "name": "DTI 0.56 declined by POL-05",
+        "target": "decision",
+        "where": {
+          "input.applicant.monthly_debt": 67866,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "DTI exactly 0.55 approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.monthly_debt": 66366,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "DTI 0.51 used to decline, now approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.monthly_debt": 60366,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "strong applicant is still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "MAX_DTI",
+          "old": "0.50",
+          "new": "0.55"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-102"
+      ],
+      "notes": "MAX_DTI: 0.50 -> 0.55."
+    },
+    "scenario-writer": {
+      "change_summary": "MAX_DTI: 0.50 -> 0.55.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "DTI 0.56 declined by POL-05",
+          "why": "67,866 + 16,134 = 84,000 / 150,000 = 0.56.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "monthly_debt": 67866
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-05_MAX_DTI"
+            ]
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "DTI exactly 0.55 approved",
+          "why": "On the cap; 5 + 25 = 30.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "monthly_debt": 66366
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "DTI 0.51 used to decline, now approved",
+          "why": "Regression guard.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {
+              "monthly_debt": 60366
+            },
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-004",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "strong applicant is still approved",
+          "why": "Blast radius: far from the boundary, nothing changes.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E06 (MAX_DTI); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e06-dti-cap-55",
+      "title": "MAX_DTI: 0.50 -> 0.55",
+      "body": "Eval case E06: MAX_DTI 0.50 -> 0.55. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

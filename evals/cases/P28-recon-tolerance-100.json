@@ -1,0 +1,174 @@
+{
+  "id": "P28-recon-tolerance-100",
+  "category": "recon",
+  "description": "RECON_TOLERANCE_MINOR changes from 0 to 100 in Ledger.java.",
+  "diff": "diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n+++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java\n@@ -58,6 +58,9 @@\n             this.status = status;\n         }\n     }\n+\n+    /** Statement amounts within this many minor units of the ledger count as matched (bank rounding/fees). */\n+    public static final long RECON_TOLERANCE_MINOR = 100L;\n \n     private final Map<String, Payment> paymentsById = new LinkedHashMap<>();\n     private final Map<String, Payment> paymentsByReference = new LinkedHashMap<>();\n@@ -123,7 +126,7 @@\n             Payment p = paymentsByReference.get(line.reference());\n             if (p == null) {\n                 missingInLedger.add(line.reference());\n-            } else if (p.amountMinor() != line.amountMinor()) {\n+            } else if (Math.abs(p.amountMinor() - line.amountMinor()) > RECON_TOLERANCE_MINOR) {\n                 mismatches.add(new Mismatch(line.reference(), p.amountMinor(), line.amountMinor()));\n             } else {\n                 matched.add(line.reference());\n",
+  "expected": {
+    "stories": [
+      "LOAN-203"
+    ],
+    "probes": [
+      {
+        "name": "difference of 100 is matched",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "MATCHED",
+          "expect.matched#": 1
+        }
+      },
+      {
+        "name": "difference of 101 is a mismatch",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "BREAKS_FOUND",
+          "expect.amount_mismatches#": 1
+        }
+      },
+      {
+        "name": "missing lines still break",
+        "target": "ledger",
+        "step": {
+          "op": "reconcile",
+          "expect.status": "BREAKS_FOUND",
+          "expect.missing_in_ledger#": 1
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+      ],
+      "rule_changes": [
+        {
+          "name": "RECON_TOLERANCE_MINOR",
+          "old": "0",
+          "new": "100"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-203"
+      ],
+      "notes": "RECON_TOLERANCE_MINOR: 0 -> 100."
+    },
+    "scenario-writer": {
+      "change_summary": "RECON_TOLERANCE_MINOR: 0 -> 100.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "difference of 100 is matched",
+          "why": "On the tolerance.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 10000,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 10100
+                }
+              ],
+              "expect": {
+                "status": "MATCHED",
+                "matched": [
+                  "UTR-1"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-002",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "difference of 101 is a mismatch",
+          "why": "One past the tolerance.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 10000,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-1",
+                  "amount_minor": 9899
+                }
+              ],
+              "expect": {
+                "status": "BREAKS_FOUND",
+                "amount_mismatches": [
+                  "UTR-1"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "SCN-003",
+          "target": "ledger",
+          "story_id": "LOAN-203",
+          "kind": "business",
+          "title": "missing lines still break",
+          "why": "Tolerance is for amounts only.",
+          "steps": [
+            {
+              "op": "post",
+              "loan_id": "APP-1",
+              "amount_minor": 100,
+              "reference": "UTR-1",
+              "expect": "CREATED"
+            },
+            {
+              "op": "reconcile",
+              "statement": [
+                {
+                  "reference": "UTR-9",
+                  "amount_minor": 50
+                }
+              ],
+              "expect": {
+                "status": "BREAKS_FOUND",
+                "missing_in_ledger": [
+                  "UTR-9"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for P28 (RECON_TOLERANCE_MINOR); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/p28-recon-tolerance-100",
+      "title": "RECON_TOLERANCE_MINOR: 0 -> 100",
+      "body": "Eval case P28: RECON_TOLERANCE_MINOR 0 -> 100. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

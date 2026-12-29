@@ -130,7 +130,7 @@ def touched_services(diff: str) -> set[str]:
 
 
 def run_pipeline(repo: Path, diff: str, backend: Backend, out_dir: Path, run_id: str,
-                 diff_budget: int = DEFAULT_DIFF_BUDGET, raise_pr: bool = False) -> RunResult:
+                 diff_budget: int = DEFAULT_DIFF_BUDGET, raise_pr: bool = True) -> RunResult:
     stories = known_stories(repo)
     personas = load_personas(repo)
     attempts: dict = {}

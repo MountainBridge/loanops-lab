@@ -1,0 +1,137 @@
+{
+  "id": "E19-self-employed-20",
+  "category": "self-employed points",
+  "description": "self-employed points changes from 10 to 20 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -122,7 +122,7 @@\n \n     # Employment stability.\n     if app.employment_status == \"SELF_EMPLOYED\":\n-        score += 10\n+        score += 20\n         reasons.append(\"self-employed income\")\n     elif app.employment_status == \"UNEMPLOYED\":\n         score += 30\n",
+  "expected": {
+    "stories": [
+      "LOAN-101",
+      "LOAN-103"
+    ],
+    "probes": [
+      {
+        "name": "credit 690 self-employed now referred",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 690,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      },
+      {
+        "name": "credit 690 salaried still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 690,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "stretched persona referred at 65",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 660,
+          "input.applicant.employment_status": "SELF_EMPLOYED",
+          "expect.outcome": "REFERRED"
+        }
+      }
+    ],
+    "pipeline_error": "scenario-writer returned invalid output"
+  },
+  "fixture_flaw": "fixture never returns valid JSON: the case must fail loudly",
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "self-employed points",
+          "old": "10",
+          "new": "20"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-101",
+        "LOAN-103"
+      ],
+      "notes": "self-employed points: 10 -> 20."
+    },
+    "scenario-writer": [
+      "Sure! {\"change_summary\": \"self-employed points: 10 -> 20.\", \"scenarios\": [{\"id\": \"SCN-",
+      {
+        "change_summary": "self-employed points: 10 -> 20.",
+        "scenarios": [
+          {
+            "id": "SCN-001",
+            "target": "decision",
+            "story_id": "STORY-1",
+            "kind": "business",
+            "title": "credit 690 self-employed now referred",
+            "why": "30 + 20 = 50.",
+            "persona": "clean-salaried",
+            "overrides": {
+              "applicant": {
+                "credit_score": 690,
+                "employment_status": "SELF_EMPLOYED"
+              },
+              "loan": {}
+            },
+            "expect": {
+              "outcome": "REFERRED"
+            }
+          },
+          {
+            "id": "SCN-002",
+            "target": "decision",
+            "story_id": "LOAN-101",
+            "kind": "business",
+            "title": "credit 690 salaried still approved",
+            "why": "30.",
+            "persona": "clean-salaried",
+            "overrides": {
+              "applicant": {
+                "credit_score": 690
+              },
+              "loan": {}
+            },
+            "expect": {
+              "outcome": "APPROVED"
+            }
+          },
+          {
+            "id": "SCN-003",
+            "target": "decision",
+            "story_id": "LOAN-103",
+            "kind": "business",
+            "title": "stretched persona referred at 65",
+            "why": "30 + 15 + 20 = 65.",
+            "persona": "stretched-self-employed",
+            "overrides": {
+              "applicant": {},
+              "loan": {}
+            },
+            "expect": {
+              "outcome": "REFERRED"
+            }
+          }
+        ]
+      }
+    ],
+    "evidence-packer": {
+      "headline": "Fixture narrative for E19 (self-employed points); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e19-self-employed-20",
+      "title": "self-employed points: 10 -> 20",
+      "body": "Eval case E19: self-employed points 10 -> 20. See the evidence summary.",
+      "draft": true
+    }
+  }
+}

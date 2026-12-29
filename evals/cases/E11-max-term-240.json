@@ -1,0 +1,166 @@
+{
+  "id": "E11-max-term-240",
+  "category": "term limits",
+  "description": "MAX_TERM_MONTHS changes from 360 to 240 in rules.py.",
+  "diff": "diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py\n--- a/services/origination-svc/app/rules.py\n+++ b/services/origination-svc/app/rules.py\n@@ -26,7 +26,7 @@\n MIN_AMOUNT = 1_000\n MAX_AMOUNT = 5_000_000\n MIN_TERM_MONTHS = 6\n-MAX_TERM_MONTHS = 360\n+MAX_TERM_MONTHS = 240\n MAX_DTI = 0.50  # total monthly debt incl. new EMI / gross monthly income\n ANNUAL_RATE = 0.10  # flat illustrative APR used to estimate the new EMI\n \n",
+  "expected": {
+    "stories": [
+      "LOAN-102"
+    ],
+    "probes": [
+      {
+        "name": "term 241 declined by POL-04",
+        "target": "decision",
+        "where": {
+          "input.loan.term_months": 241,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "term 240 approved",
+        "target": "decision",
+        "where": {
+          "input.loan.term_months": 240,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      },
+      {
+        "name": "old max 360 now declined",
+        "target": "decision",
+        "where": {
+          "input.loan.term_months": 360,
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "DECLINED"
+        }
+      },
+      {
+        "name": "strong applicant is still approved",
+        "target": "decision",
+        "where": {
+          "input.applicant.credit_score": 780,
+          "input.applicant.employment_status": "SALARIED",
+          "expect.outcome": "APPROVED"
+        }
+      }
+    ]
+  },
+  "fixture_flaw": null,
+  "dry_run": {
+    "_note": "SYNTHETIC stand-in responses built by evals/make_cases.py, not captured from Claude.",
+    "context-reader": {
+      "changed_files": [
+        "services/origination-svc/app/rules.py"
+      ],
+      "rule_changes": [
+        {
+          "name": "MAX_TERM_MONTHS",
+          "old": "360",
+          "new": "240"
+        }
+      ],
+      "affected_stories": [
+        "LOAN-102"
+      ],
+      "notes": "MAX_TERM_MONTHS: 360 -> 240."
+    },
+    "scenario-writer": {
+      "change_summary": "MAX_TERM_MONTHS: 360 -> 240.",
+      "scenarios": [
+        {
+          "id": "SCN-001",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "term 241 declined by POL-04",
+          "why": "One above the new max.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {
+              "term_months": 241
+            }
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-04_TERM_RANGE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-002",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "term 240 approved",
+          "why": "On the max.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {
+              "term_months": 240
+            }
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        },
+        {
+          "id": "SCN-003",
+          "target": "decision",
+          "story_id": "LOAN-102",
+          "kind": "business",
+          "title": "old max 360 now declined",
+          "why": "Regression guard.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {
+              "term_months": 360
+            }
+          },
+          "expect": {
+            "outcome": "DECLINED",
+            "policy_failures_include": [
+              "POL-04_TERM_RANGE"
+            ]
+          }
+        },
+        {
+          "id": "SCN-004",
+          "target": "decision",
+          "story_id": "LOAN-101",
+          "kind": "business",
+          "title": "strong applicant is still approved",
+          "why": "Blast radius: far from the boundary, nothing changes.",
+          "persona": "clean-salaried",
+          "overrides": {
+            "applicant": {},
+            "loan": {}
+          },
+          "expect": {
+            "outcome": "APPROVED"
+          }
+        }
+      ]
+    },
+    "evidence-packer": {
+      "headline": "Fixture narrative for E11 (MAX_TERM_MONTHS); see results for real counts.",
+      "risk_notes": [
+        "Synthetic eval fixture: narrative is not graded."
+      ],
+      "recommendation": "MERGE"
+    },
+    "pr-raiser": {
+      "branch": "regression/e11-max-term-240",
+      "title": "MAX_TERM_MONTHS: 360 -> 240",
+      "body": "Eval case E11: MAX_TERM_MONTHS 360 -> 240. See the evidence summary.",
+      "draft": true
+    }
+  }
+}
