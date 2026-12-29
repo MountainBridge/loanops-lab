@@ -1,0 +1,12 @@
+diff --git a/services/origination-svc/app/rules.py b/services/origination-svc/app/rules.py
+--- a/services/origination-svc/app/rules.py
++++ b/services/origination-svc/app/rules.py
+@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
+ 
+ # ---- Tunables (synthetic, illustrative values; not any real bank's policy) ----
+ MIN_AGE = 18
+-MIN_CREDIT_SCORE = 580
++MIN_CREDIT_SCORE = 600
+ MIN_AMOUNT = 1_000
+ MAX_AMOUNT = 5_000_000
+ MIN_TERM_MONTHS = 6

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loanops-lab/scenarios.schema.json",
+  "title": "Regression scenarios produced by the scenario-writer subagent",
+  "description": "Each scenario = a synthetic persona from data/synthetic/applicants.json + field overrides + the outcome the POLICY says should happen. Rendered to pytest in M4 and to Gherkin/Karate in M5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["change_summary", "scenarios"],
+  "properties": {
+    "change_summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "story_id", "kind", "title", "why", "persona", "overrides", "expect"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^SCN-[0-9]{3}$" },
+          "story_id": { "type": "string", "pattern": "^LOAN-[0-9]{3}$" },
+          "kind": { "enum": ["business", "technical"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "why": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Which rule/boundary this proves and why it matters" },
+          "persona": { "type": "string", "description": "persona name from data/synthetic/applicants.json" },
+          "overrides": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["applicant", "loan"],
+            "properties": {
+              "applicant": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "age": { "type": "integer", "minimum": 0, "maximum": 120 },
+                  "annual_income": { "type": "integer", "minimum": 0 },
+                  "monthly_debt": { "type": "integer", "minimum": 0 },
+                  "credit_score": { "type": "integer", "minimum": 300, "maximum": 900 },
+                  "employment_status": { "enum": ["SALARIED", "SELF_EMPLOYED", "UNEMPLOYED"] }
+                }
+              },
+              "loan": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "amount": { "type": "integer", "minimum": 1 },
+                  "term_months": { "type": "integer", "minimum": 1, "maximum": 600 }
+                }
+              }
+            }
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["outcome"],
+            "properties": {
+              "outcome": { "enum": ["APPROVED", "REFERRED", "DECLINED"] },
+              "policy_failures_include": { "type": "array", "items": { "type": "string", "pattern": "^POL-[0-9]{2}_[A-Z_]+$" } },
+              "policy_failures_exclude": { "type": "array", "items": { "type": "string", "pattern": "^POL-[0-9]{2}_[A-Z_]+$" } },
+              "risk_score_min": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "risk_score_max": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

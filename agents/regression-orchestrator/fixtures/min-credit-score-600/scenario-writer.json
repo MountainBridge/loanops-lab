@@ -1,0 +1,40 @@
+[
+  "Sure! Here are the scenarios: {\"change_summary\": \"MIN_CREDIT_SCORE 580 -> 600\"",
+  {
+    "change_summary": "POL-02 minimum credit score raised from 580 to 600; 580-599 is now declined by policy.",
+    "scenarios": [
+      {
+        "id": "SCN-001", "story_id": "LOAN-102", "kind": "business",
+        "title": "credit score 599 is declined by POL-02",
+        "why": "One below the new boundary must fail policy and skip scoring.",
+        "persona": "clean-salaried",
+        "overrides": { "applicant": { "credit_score": 599 }, "loan": {} },
+        "expect": { "outcome": "DECLINED", "policy_failures_include": ["POL-02_MIN_CREDIT_SCORE"] }
+      },
+      {
+        "id": "SCN-002", "story_id": "LOAN-102", "kind": "business",
+        "title": "credit score 600 passes POL-02 and is scored",
+        "why": "The new boundary is inclusive; 600 lands in the <650 band (45 points) so it is REFERRED, not declined.",
+        "persona": "clean-salaried",
+        "overrides": { "applicant": { "credit_score": 600 }, "loan": {} },
+        "expect": { "outcome": "REFERRED", "policy_failures_exclude": ["POL-02_MIN_CREDIT_SCORE"], "risk_score_min": 41, "risk_score_max": 70 }
+      },
+      {
+        "id": "SCN-003", "story_id": "LOAN-102", "kind": "business",
+        "title": "old boundary 580 is now declined",
+        "why": "Regression guard: an applicant who passed under the old rule must now be declined.",
+        "persona": "clean-salaried",
+        "overrides": { "applicant": { "credit_score": 580 }, "loan": {} },
+        "expect": { "outcome": "DECLINED", "policy_failures_include": ["POL-02_MIN_CREDIT_SCORE"] }
+      },
+      {
+        "id": "SCN-004", "story_id": "LOAN-101", "kind": "business",
+        "title": "strong applicant is still approved",
+        "why": "Blast-radius check: scores well above the boundary must be unaffected.",
+        "persona": "clean-salaried",
+        "overrides": { "applicant": {}, "loan": {} },
+        "expect": { "outcome": "APPROVED", "risk_score_max": 40 }
+      }
+    ]
+  }
+]

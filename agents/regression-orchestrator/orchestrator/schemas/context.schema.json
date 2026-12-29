@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "context-reader handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["changed_files", "rule_changes", "affected_stories", "notes"],
+  "properties": {
+    "changed_files": { "type": "array", "items": { "type": "string" } },
+    "rule_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "old", "new"],
+        "properties": { "name": { "type": "string" }, "old": { "type": "string" }, "new": { "type": "string" } }
+      }
+    },
+    "affected_stories": { "type": "array", "items": { "type": "string", "pattern": "^LOAN-[0-9]{3}$" } },
+    "notes": { "type": "string", "maxLength": 600 }
+  }
+}

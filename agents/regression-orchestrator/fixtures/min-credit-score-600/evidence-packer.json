@@ -1,0 +1,9 @@
+{
+  "headline": "New POL-02 boundary (600) behaves as specified, but one existing test still encodes the old 580 boundary.",
+  "risk_notes": [
+    "Generated scenarios SCN-001..004 pass: 580-599 declined by POL-02, 600 scored and REFERRED, strong applicant still APPROVED.",
+    "Existing test test_policy_boundaries_are_inclusive uses credit_score=580 and fails against the change; the PR must update it to 600.",
+    "Customer impact: applicants scoring 580-599 who were previously REFERRED are now DECLINED; confirm with the policy owner."
+  ],
+  "recommendation": "HOLD"
+}

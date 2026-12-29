@@ -20,6 +20,7 @@ jobs:
       - run: pip install -r services/origination-svc/requirements-dev.txt
       - run: make unit
       - run: make coverage
+      - run: pip install -r agents/regression-orchestrator/requirements.txt && make agent-test
 
   api-and-e2e:
     needs: unit

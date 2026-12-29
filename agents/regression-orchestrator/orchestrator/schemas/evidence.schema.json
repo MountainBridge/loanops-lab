@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "evidence-packer narrative",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["headline", "risk_notes", "recommendation"],
+  "properties": {
+    "headline": { "type": "string", "maxLength": 160 },
+    "risk_notes": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 6 },
+    "recommendation": { "enum": ["MERGE", "HOLD", "NEEDS_HUMAN"] }
+  }
+}

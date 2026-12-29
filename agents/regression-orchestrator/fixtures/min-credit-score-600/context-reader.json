@@ -1,0 +1,6 @@
+{
+  "changed_files": ["services/origination-svc/app/rules.py"],
+  "rule_changes": [{ "name": "MIN_CREDIT_SCORE", "old": "580", "new": "600" }],
+  "affected_stories": ["LOAN-102", "LOAN-103"],
+  "notes": "POL-02 minimum credit score rises from 580 to 600. Applicants scoring 580-599 used to pass policy (then score 45 points for the <650 band) and will now be DECLINED by POL-02 with no risk score. Scores >= 600 are unchanged."
+}
