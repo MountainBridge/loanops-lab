@@ -40,8 +40,8 @@ def test_dry_run_end_to_end(case, tmp_path):
     assert r.failures == ["tests.test_rules::test_policy_boundaries_are_inclusive"]
     assert r.recommendation == "HOLD"
 
-    for f in ("change.patch", "apply.log", "context.json", "scenarios.json", "junit.xml", "pytest.log",
-              "results.json", "evidence.json", "summary.md", "test_agent_t.py"):
+    for f in ("change.patch", "apply.log", "budget.json", "context.json", "scenarios.json", "junit.xml", "pytest.log",
+              "results.json", "evidence.json", "summary.md", "tokens.json", "test_agent_t.py", "agent_t.feature"):
         assert (r.evidence_dir / f).exists(), f
     assert not (r.evidence_dir / "workspace").exists(), "scratch copy must be cleaned up"
 
@@ -60,7 +60,9 @@ def test_handoffs_pass_context_explicitly(case, tmp_path):
     assert order == ["context-reader", "scenario-writer", "scenario-writer", "evidence-packer"]
     assert "MIN_CREDIT_SCORE = 600" in backend.calls[0].handoff  # the diff itself
     assert '"MIN_CREDIT_SCORE"' in backend.calls[1].handoff  # context-reader's JSON, not "see above"
-    assert "clean-salaried" in backend.calls[1].handoff  # personas
+    # M5: personas, policy and schema moved into the stable (cacheable) prefix; the handoff is per-run only
+    assert "clean-salaried" in backend.calls[1].prefix and "clean-salaried" not in backend.calls[1].handoff
+    assert backend.calls[1].prefix == backend.calls[2].prefix  # identical prefix => the retry reads the cache
 
 
 def test_invalid_output_gets_one_corrective_retry(case, tmp_path):
@@ -85,14 +87,17 @@ def test_hallucinated_story_is_rejected(case):
 
 
 def test_schema_rejects_extra_fields_and_bad_ids():
+    from orchestrator.pipeline import schema_errors
+
     v = Draft202012Validator(load_schema("scenarios.schema.json"))
     good = json.loads((CASE / "scenario-writer.json").read_text())[1]
     assert not list(v.iter_errors(good))
     bad = json.loads(json.dumps(good))
     bad["scenarios"][0]["story_id"] = "STORY-1"
     bad["scenarios"][0]["expect"]["confidence"] = "high"
-    msgs = " ".join(e.message for e in v.iter_errors(bad))
-    assert "does not match" in msgs and "Additional properties" in msgs
+    msgs = " ".join(schema_errors(v, bad))  # anyOf errors are unpacked to the closest branch's real errors
+    assert "scenarios/0/story_id: 'STORY-1' does not match" in msgs and "Additional properties" in msgs
+    assert "not valid under any of the given schemas" not in msgs
 
 
 def test_guardrail_overrides_merge_when_tests_fail(case, tmp_path):
@@ -118,12 +123,12 @@ def test_live_backend_requires_api_key(monkeypatch):
 
 def test_subagents_are_least_privilege_and_cannot_delegate():
     defs = agents.agent_definitions()
-    assert set(defs) == {"context-reader", "scenario-writer", "test-writer", "test-runner", "evidence-packer"}
+    assert set(defs) == {"context-reader", "scenario-writer", "test-writer", "test-runner", "evidence-packer", "pr-raiser"}
     for name, d in defs.items():
         assert not {"Agent", "Task"} & set(d.tools or []), f"{name} could spawn subagents"
     assert set(defs["context-reader"].tools) == {"Read", "Grep", "Glob"}  # read-only
-    assert "Bash" not in defs["scenario-writer"].tools
-    assert defs["evidence-packer"].tools == []
+    assert defs["scenario-writer"].tools == []  # M5: context comes in the cached prefix, output via a strict tool
+    assert defs["evidence-packer"].tools == [] and defs["pr-raiser"].tools == []  # pr-raiser cannot reach GitHub
 
 
 def test_cli_dry_run_exit_code(tmp_path, capsys):

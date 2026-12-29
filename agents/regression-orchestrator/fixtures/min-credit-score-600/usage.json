@@ -1,0 +1,41 @@
+{
+  "_note": "Recorded token usage for this fixture case (illustrative numbers in the shape the API returns). Dry-run evidence labels these 'fixture'.",
+  "context-reader": [
+    {
+      "input_tokens": 1840,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 210
+    }
+  ],
+  "scenario-writer": [
+    {
+      "input_tokens": 520,
+      "cache_creation_input_tokens": 6480,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 64
+    },
+    {
+      "input_tokens": 610,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 6480,
+      "output_tokens": 1130
+    }
+  ],
+  "evidence-packer": [
+    {
+      "input_tokens": 2350,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 240
+    }
+  ],
+  "pr-raiser": [
+    {
+      "input_tokens": 1460,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 420
+    }
+  ]
+}

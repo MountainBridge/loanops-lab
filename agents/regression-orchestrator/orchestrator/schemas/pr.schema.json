@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pr-raiser proposal (written to evidence/, never sent to GitHub by the pipeline)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["branch", "title", "body", "draft"],
+  "properties": {
+    "branch": { "type": "string", "pattern": "^regression/[a-z0-9][a-z0-9-]{2,60}$" },
+    "title": { "type": "string", "minLength": 5, "maxLength": 72 },
+    "body": { "type": "string", "minLength": 20, "maxLength": 6000 },
+    "draft": { "type": "boolean" }
+  }
+}

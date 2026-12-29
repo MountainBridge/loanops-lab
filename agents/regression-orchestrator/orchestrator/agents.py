@@ -14,6 +14,9 @@ from dataclasses import dataclass, field
 
 from claude_agent_sdk import AgentDefinition
 
+from .prompts import INSTRUCTIONS as SCENARIO_WRITER_PROMPT
+from .prompts import SCENARIO_TOOL
+
 
 @dataclass(frozen=True)
 class SubagentSpec:
@@ -25,6 +28,9 @@ class SubagentSpec:
     max_turns: int = 8
     max_budget_usd: float = 0.50
     mcp_servers: list[str] = field(default_factory=list)
+    api: str = "agent"  # "agent" = Agent SDK session with tools; "messages" = one strict-tool Messages API call
+    tool_name: str | None = None  # the forced strict tool for api="messages"
+    max_output_tokens: int = 8000
 
     def as_agent_definition(self) -> AgentDefinition:
         return AgentDefinition(
@@ -56,21 +62,15 @@ CONTEXT_READER = SubagentSpec(
 SCENARIO_WRITER = SubagentSpec(
     name="scenario-writer",
     description="Turns a rule change into boundary + blast-radius regression scenarios as strict JSON.",
-    prompt=(
-        "You are the scenario-writer for LoanOps Lab. Input: a rule change summary and the synthetic personas.\n"
-        "Write regression scenarios that prove the NEW policy, using this checklist:\n"
-        "  1. one value just below the new boundary, 2. exactly on it, 3. the OLD boundary (regression guard),\n"
-        "  4. one unaffected case far from the boundary (blast radius).\n"
-        "Expected outcomes come from the policy (read policy://rules), NEVER from running the code: the code is\n"
-        "what we are testing. Base each scenario on a persona name from the input and override only the fields\n"
-        "you need. Use story IDs from the context-reader handoff. IDs are SCN-001, SCN-002, ...\n"
-        "Return ONLY the JSON object required by the output schema."
-    ),
-    tools=["Read", "ReadMcpResourceTool", "ListMcpResourcesTool"],
+    # M5: no tools to explore with. Everything it needs (policy source, schema, stories, personas) is in a
+    # cached app-context prefix, and its only possible reply is one forced call to a strict tool.
+    prompt=SCENARIO_WRITER_PROMPT,
+    tools=[],
     schema="scenarios.schema.json",
-    max_turns=6,
+    max_turns=2,
     max_budget_usd=0.50,
-    mcp_servers=["loanops"],
+    api="messages",
+    tool_name=SCENARIO_TOOL,
 )
 
 TEST_WRITER = SubagentSpec(
@@ -114,10 +114,21 @@ EVIDENCE_PACKER = SubagentSpec(
 
 PR_RAISER = SubagentSpec(
     name="pr-raiser",
-    description="(M6, stub) Opens a PR with generated tests and the evidence pack. Never pushes to main.",
-    prompt="You are the pr-raiser. Not enabled until M6 adds the PreToolUse hook that blocks pushes to main.",
+    description="Drafts a branch name, PR title and PR body for the generated tests + evidence. Never calls GitHub.",
+    prompt=(
+        "You are the pr-raiser. You get the evidence summary of a regression run. Propose a branch name "
+        "(regression/<short-kebab-slug>), a PR title (<= 72 chars) and a markdown PR body: what changed, the "
+        "scenarios, the test results with failing test names quoted exactly, and the recommendation. If the "
+        "recommendation is not MERGE, the PR is a draft. You never push, never open PRs, never call GitHub: "
+        "a human (or CI) does that from the files you produce. Return ONLY the propose_pr tool call."
+    ),
     tools=[],
-    schema=None,
+    schema="pr.schema.json",
+    max_turns=2,
+    max_budget_usd=0.10,
+    api="messages",
+    tool_name="propose_pr",
+    max_output_tokens=3000,
 )
 
 SUBAGENTS: dict[str, SubagentSpec] = {
@@ -134,4 +145,4 @@ ORCHESTRATOR_PROMPT = (
 
 def agent_definitions() -> dict[str, AgentDefinition]:
     """For the model-driven variant (an orchestrator agent delegating via the Agent tool)."""
-    return {name: spec.as_agent_definition() for name, spec in SUBAGENTS.items() if name != "pr-raiser"}
+    return {name: spec.as_agent_definition() for name, spec in SUBAGENTS.items()}

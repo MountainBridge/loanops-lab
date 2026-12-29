@@ -83,7 +83,7 @@ M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
 | M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | 3.2.1–3.2.3 tests | ✅ story markers in every suite + `make coverage`; Karate runs in CI only (see below) |
 | M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ✅ `mcp/loanops-mcp`, `.mcp.json`, `make mcp-test` |
 | M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture (27%) | 3.2.5 AI-generated tests | 🟡 scaffold + dry-run path (`agents/regression-orchestrator`) |
-| M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ⬜ |
+| M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ✅ strict tool + forced `tool_choice`, pytest/JUnit/Karate renderers, cached app-context prefix, token log, context-budget guard |
 | M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | 2.3.4–2.3.5 agent security | ⬜ |
 | M7 | Terraform: VPC, IAM roles, ECR | — | 2.1.6–2.1.7, 3.1.2 | ⬜ |
 | M8 | ECS Fargate behind an ALB; rolling + blue/green | — | 3.3.2, 3.3.6–3.3.7 | ⬜ |

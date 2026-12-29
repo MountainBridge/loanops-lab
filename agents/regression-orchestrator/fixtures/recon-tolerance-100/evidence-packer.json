@@ -1,0 +1,9 @@
+{
+  "headline": "Tolerance behaves as specified; the existing every-break-type JUnit test encodes exact matching and fails.",
+  "risk_notes": [
+    "Generated SCN-001..005 pass: 100 matches, 101 breaks, missing lines still break, posting unchanged.",
+    "Existing test reconciliationReportsEveryBreakType uses a 50-unit difference and now sees it matched; update it to a difference above 100.",
+    "Business impact: small amount differences are now silently matched; confirm the tolerance with operations."
+  ],
+  "recommendation": "HOLD"
+}

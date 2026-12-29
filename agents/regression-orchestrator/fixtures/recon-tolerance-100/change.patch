@@ -1,0 +1,23 @@
+diff --git a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java
+index 1b957f2..42307f2 100644
+--- a/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java
++++ b/services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java
+@@ -59,6 +59,9 @@ public final class Ledger {
+         }
+     }
+ 
++    /** Statement amounts within this many minor units of the ledger count as matched (bank rounding/fees). */
++    public static final long RECON_TOLERANCE_MINOR = 100L;
++
+     private final Map<String, Payment> paymentsById = new LinkedHashMap<>();
+     private final Map<String, Payment> paymentsByReference = new LinkedHashMap<>();
+     private final List<Entry> entries = new ArrayList<>();
+@@ -123,7 +126,7 @@ public final class Ledger {
+             Payment p = paymentsByReference.get(line.reference());
+             if (p == null) {
+                 missingInLedger.add(line.reference());
+-            } else if (p.amountMinor() != line.amountMinor()) {
++            } else if (Math.abs(p.amountMinor() - line.amountMinor()) > RECON_TOLERANCE_MINOR) {
+                 mismatches.add(new Mismatch(line.reference(), p.amountMinor(), line.amountMinor()));
+             } else {
+                 matched.add(line.reference());

@@ -1,0 +1,16 @@
+{
+  "changed_files": [
+    "services/payments-svc/src/main/java/lab/loanops/payments/Ledger.java"
+  ],
+  "rule_changes": [
+    {
+      "name": "RECON_TOLERANCE_MINOR",
+      "old": "0 (exact match)",
+      "new": "100"
+    }
+  ],
+  "affected_stories": [
+    "LOAN-203"
+  ],
+  "notes": "Reconciliation now treats statement amounts within 100 minor units of the ledger amount as matched. Differences above 100 are still amount mismatches. Posting and idempotency are unchanged."
+}
