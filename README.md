@@ -12,6 +12,8 @@ milestone. What has and hasn't been run live is listed under [Known gaps](#known
 
 **Want the reasoning? Read [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)** — the problem, the design decisions, what was turned down and where to find the proof.
 
+**Preparing for an interview? Read [docs/INTERVIEW.md](docs/INTERVIEW.md)** — the same problem as a system design answer: corner cases, trade-offs, sources and the video that explains each part.
+
 **New here? Start with [docs/LEARN.md](docs/LEARN.md)** — the loan lifecycle, why each test layer exists, how to read a failure, and a concept map with self-check questions.
 
 ## Architecture
