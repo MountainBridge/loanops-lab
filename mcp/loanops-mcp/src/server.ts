@@ -5,7 +5,7 @@
  *   Resources  (read-only context)            schema://loan, policy://rules
  *   Prompts    (user-invoked templates)       triage-failure
  *
- * Design rules (these are what the exam's "tool design & MCP" domain tests):
+ * Design rules:
  *  - Descriptions say WHAT the tool does, WHEN to use it vs its neighbours, and what comes back.
  *  - Inputs are strict JSON schemas (zod -> JSON Schema), with units spelled out (minor units!).
  *  - A failed HTTP call is returned as `isError: true` with a structured error (category, retryable),
