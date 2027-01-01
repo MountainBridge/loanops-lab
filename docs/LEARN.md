@@ -4,13 +4,13 @@
 score → decision). *Servicing* handles the money afterwards (payment → ledger → reconciliation). Regression
 testing proves that a change to either half didn't break what already worked. This repo tests at four layers
 (unit, API, UI, agent-generated), each catching a different kind of mistake. The last section of this guide
-maps every Claude Architect exam term (tool, agent, subagent, MCP, skill, hook…) to a real file here.
+maps every agent-engineering term (tool, agent, subagent, MCP, skill, hook…) to a real file here.
 Section 6 explains the M5/M6 reliability pieces (structured output, caching, hooks, skills, evals).
 There are 15 self-check questions at the end.
 
 Contents: [1. Origination](#1-origination-should-we-lend) · [2. Servicing](#2-servicing-where-did-the-money-go) ·
 [3. Why each test layer exists](#3-why-each-test-layer-exists) · [4. Reading a failure](#4-how-to-read-a-test-failure) ·
-[5. Exam concept map](#5-exam-concept-map-one-real-example-each) ·
+[5. Concept map](#5-concept-map-one-real-example-each) ·
 [6. M5/M6: structured output, caching, hooks, skills, evals](#6-m5m6-structured-output-caching-hooks-skills-evals) ·
 [7. Self-check](#7-self-check-15-questions)
 
@@ -149,7 +149,7 @@ A green run can lie. While building M4, `git apply` ran inside the repo, silentl
 test passed against the *unchanged* code. The fix: check that the patch really applied ("Applied patch" in
 the log) and fail loudly otherwise. **Always prove the thing under test actually changed.**
 
-## 5. Exam concept map: one real example each
+## 5. Concept map: one real example each
 
 ```mermaid
 flowchart LR
