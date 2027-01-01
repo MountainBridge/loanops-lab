@@ -1,6 +1,6 @@
 """Subagent definitions: who does what, with which tools, and what they hand back.
 
-Exam concepts on display here:
+Design ideas on display here:
   * Context isolation - each subagent starts with a FRESH context. It only knows what the handoff prompt
     tells it, so every handoff passes the facts explicitly (diff, prior JSON) instead of "see above".
   * Tool restriction - each subagent gets the smallest tool set for its job (least privilege).
