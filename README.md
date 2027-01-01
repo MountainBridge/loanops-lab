@@ -3,11 +3,14 @@
 A mock **loan-operations platform** (origination → decision → repayments → ledger → reconciliation) with a
 regression suite that Claude agents will extend, run and report on.
 
-Everything here is general banking with **synthetic data**. It is a learning and portfolio project, built in
-public milestone by milestone, and doubles as hands-on prep for the **Claude Certified Architect – Foundations**
-and **AWS Certified Developer – Associate (DVA-C03)** exams.
+It is a reference solution for one question: when a rule changes in a regulated app, how do you prove nothing else
+broke? It covers the full stack: React UI, Python and Java services, an MCP server, Claude agents, and the evals and
+guardrails around them.
 
-**New here? Start with [docs/LEARN.md](docs/LEARN.md)** — the loan lifecycle, why each test layer exists, how to read a failure, and an exam-concept map with self-check questions.
+Everything here is general banking with **synthetic data**. It is a portfolio project, built in public milestone by
+milestone. What has and hasn't been run live is listed under [Known gaps](#known-gaps).
+
+**New here? Start with [docs/LEARN.md](docs/LEARN.md)** — the loan lifecycle, why each test layer exists, how to read a failure, and a concept map with self-check questions.
 
 ## Architecture
 
@@ -75,22 +78,22 @@ Filter tests by tag: `npx playwright test --grep @business`, `mvn test -Dkarate.
 
 ## Milestones
 
-M1–M6 serve the Anthropic exam; M7–M12 serve AWS DVA-C03.
+M1–M6 build the platform and its AI regression agents; M7–M12 take it to AWS (planned).
 
-| # | What ships | Anthropic domain | DVA-C03 | Status |
+| # | What ships | AI engineering | Cloud and delivery | Status |
 |---|---|---|---|---|
-| M1 | Repo skeleton: loan-ui, origination-svc, payments-svc, docker-compose, synthetic data, CLAUDE.md per service, `.claude/settings.json` | Claude Code configuration (20%) | 3.1.1 dependencies, 3.1.2 Dockerfiles | ✅ |
-| M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | 3.2.1–3.2.3 tests | ✅ story markers in every suite + `make coverage`; Karate runs in CI only (see below) |
-| M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP (18%) | 1.1.5 SDK/API calls | ✅ `mcp/loanops-mcp`, `.mcp.json`, `make mcp-test` |
-| M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture (27%) | 3.2.5 AI-generated tests | 🟡 scaffold + dry-run path (`agents/regression-orchestrator`) |
-| M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering (20%), context (15%) | — | ✅ strict tool + forced `tool_choice`, pytest/JUnit/Karate renderers, cached app-context prefix, token log, context-budget guard |
-| M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | 2.3.4–2.3.5 agent security | ✅ write guard + git-push guard + redacted tool-call log, `evidence-pack` skill, pr-raiser (dry-run, no GitHub), `make eval` |
-| M7 | Terraform: VPC, IAM roles, ECR | — | 2.1.6–2.1.7, 3.1.2 | ⬜ |
-| M8 | ECS Fargate behind an ALB; rolling + blue/green | — | 3.3.2, 3.3.6–3.3.7 | ⬜ |
-| M9 | API Gateway → Lambda → DynamoDB; SQS/SNS + DLQ; EventBridge recon | — | 1.1–1.3, 4.3.3 | ⬜ |
-| M10 | Cognito, Secrets Manager, KMS, presigned S3 evidence | Guardrails | 2.1–2.2 | ⬜ |
-| M11 | CodePipeline with a post-deploy regression-agent stage | Headless Claude Code in CI | 3.3.4–3.3.5, 3.3.9 | ⬜ |
-| M12 | JSON logs, `DecisionLatency` metric, X-Ray, alarms | Reliability | 4.1–4.3 | ⬜ |
+| M1 | Repo skeleton: loan-ui, origination-svc, payments-svc, docker-compose, synthetic data, CLAUDE.md per service, `.claude/settings.json` | Claude Code configuration | dependencies, Dockerfiles | ✅ |
+| M2 | Karate API + Playwright E2E baseline, story-tagged, business vs technical | — | automated tests | ✅ story markers in every suite + `make coverage`; Karate runs in CI only (see below) |
+| M3 | `loanops-mcp` server: tools, resources, prompt | Tool design & MCP | service API calls | ✅ `mcp/loanops-mcp`, `.mcp.json`, `make mcp-test` |
+| M4 | Regression orchestrator + subagents (Agent SDK) | Agentic architecture | AI-generated tests | 🟡 scaffold + dry-run path (`agents/regression-orchestrator`) |
+| M5 | Scenarios as strict JSON schema → Gherkin; prompt caching | Prompt engineering, context | — | ✅ strict tool + forced `tool_choice`, pytest/JUnit/Karate renderers, cached app-context prefix, token log, context-budget guard |
+| M6 | PreToolUse hooks, evidence-pack skill, 30-case eval | Claude Code workflows, reliability | agent security | ✅ write guard + git-push guard + redacted tool-call log, `evidence-pack` skill, pr-raiser (dry-run, no GitHub), `make eval` |
+| M7 | Terraform: VPC, IAM roles, ECR | — | infrastructure as code, IAM | ⬜ |
+| M8 | ECS Fargate behind an ALB; rolling + blue/green | — | containers, safe deployments | ⬜ |
+| M9 | API Gateway → Lambda → DynamoDB; SQS/SNS + DLQ; EventBridge recon | — | serverless, messaging, NoSQL | ⬜ |
+| M10 | Cognito, Secrets Manager, KMS, presigned S3 evidence | Guardrails | authentication, encryption, secrets | ⬜ |
+| M11 | CodePipeline with a post-deploy regression-agent stage | Headless Claude Code in CI | CI/CD | ⬜ |
+| M12 | JSON logs, `DecisionLatency` metric, X-Ray, alarms | Reliability | observability | ⬜ |
 
 ## AI regression agent
 
