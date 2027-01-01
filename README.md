@@ -10,6 +10,8 @@ guardrails around them.
 Everything here is general banking with **synthetic data**. It is a portfolio project, built in public milestone by
 milestone. What has and hasn't been run live is listed under [Known gaps](#known-gaps).
 
+**Want the reasoning? Read [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)** — the problem, the design decisions, what was turned down and where to find the proof.
+
 **New here? Start with [docs/LEARN.md](docs/LEARN.md)** — the loan lifecycle, why each test layer exists, how to read a failure, and a concept map with self-check questions.
 
 ## Architecture
