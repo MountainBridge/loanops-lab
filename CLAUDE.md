@@ -18,6 +18,7 @@ General-banking mock loan-operations platform plus an AI regression suite.
 - `make coverage` · `make mcp-test` · `make agent-test` · `make hooks-test` · `make eval` · offline sandbox: add `OFFLINE=1` to `make unit-java` / `make e2e`
 
 ## Rules for agents
+- Never change a lending rule unless you are asked to.
 - Every new test is tagged with a story ID **and** `@business` or `@technical`.
 - A change to `app/rules.py` must come with a unit test in `tests/test_rules.py` and, if customer-visible, a Karate scenario.
 - Money in payments-svc is `long` minor units. Never use floating point for money.
